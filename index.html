@@ -225,7 +225,7 @@ dt{color:var(--dim)}dd{margin:0}
       <li>Click <b>Generate new token</b>.</li>
       <li>Copy the long code it shows and paste it here.</li>
     </ol><p class="hint">Binflip only reads your collection with it. You can delete the token on that same Discogs page at any time.</p></details>
-    <p class="legal">Binflip is free and keeps everything on your device. <a href="privacy.html">Privacy</a> · <a href="https://github.com/tourdesteve/crate/issues" target="_blank" rel="noopener">Feedback</a><br>This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. “Discogs” is a trademark of Zink Media, LLC.</p>
+    <p class="legal">Binflip is free and keeps everything on your device. <a href="privacy.html">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener">Feedback</a><br>This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. “Discogs” is a trademark of Zink Media, LLC.</p>
   </form>
 </section>
 
@@ -297,7 +297,7 @@ dt{color:var(--dim)}dd{margin:0}
 /* save cover images on this device */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* auto-update: reload when a newer version is published */
-const BUILD='1795808221';
+const BUILD='1797433395';
 (()=>{
   try{const u=new URL(location.href);if(u.searchParams.has('v')&&!u.searchParams.has('code')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
   let busy=false;
@@ -749,7 +749,7 @@ function openSettings(){
   <div class="sect"><h5>Music</h5><p class="sp-note">Play buttons open albums in:</p>
   ${servicePicker()}
   ${svc()==='spotify'?(spOn?'<p class="sp-note">Albums play right here in Binflip, with the Now Playing screen.</p><button class="btn spot" id="sSpot">Spotify settings</button>':'<p class="sp-note">Opens albums in the Spotify app. With Spotify Premium you can make them play inside Binflip instead, with the spinning record and Now Playing screen.</p><button class="btn spot" id="sSpot">Set up playing inside Binflip</button>'):`<p class="sp-note">Opens a search for the album in ${esc(SERVICES[svc()].name)}. It’s usually the first result.</p>`}</div>
-  <div class="sect"><h5>About Binflip</h5><p class="sp-note">Free, with no ads or tracking. Everything stays on this device. <a href="privacy.html" style="color:var(--ink)">Privacy</a> · <a href="https://github.com/tourdesteve/crate/issues" target="_blank" rel="noopener" style="color:var(--ink)">Send feedback</a></p>
+  <div class="sect"><h5>About Binflip</h5><p class="sp-note">Free, with no ads or tracking. Everything stays on this device. <a href="privacy.html" style="color:var(--ink)">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener" style="color:var(--ink)">Send feedback</a></p>
   <p class="legal" style="margin-top:6px">This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. “Discogs” is a trademark of Zink Media, LLC. Spotify is a trademark of Spotify AB; Binflip is not affiliated with Spotify. Other service names are trademarks of their owners.</p></div>
   <button class="btn ghost" id="sClose" style="margin-top:18px">Close</button>`);
   $('#sFull').onclick=()=>{closeDetail();load(true)};
