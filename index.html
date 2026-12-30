@@ -300,7 +300,7 @@ dt{color:var(--dim)}dd{margin:0}
 /* save cover images on this device */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* auto-update: reload when a newer version is published */
-const BUILD='1798674038';
+const BUILD='1798674240';
 (()=>{
   try{const u=new URL(location.href);if(u.searchParams.has('v')&&!u.searchParams.has('code')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
   let busy=false;
@@ -1089,7 +1089,7 @@ function startPlayer(){
     sdkPlayer.addListener('playback_error',({message})=>{sdkErr=message});
     sdkPlayer.addListener('autoplay_failed',()=>{needTap=true;C.toast('Tap anywhere to start the music')});
     sdkPlayer.addListener('not_ready',()=>{sdkDevice=null});
-    sdkPlayer.addListener('player_state_changed',()=>setTimeout(poll,300));
+    sdkPlayer.addListener('player_state_changed',st=>{keepGoing(st);setTimeout(poll,300)});
     sdkPlayer.addListener('authentication_error',({message})=>console.warn(message));
     sdkPlayer.addListener('account_error',()=>C.toast('Playing in Binflip needs Spotify Premium'));
     sdkPlayer.connect();
@@ -1111,6 +1111,24 @@ window.addEventListener('click',e=>{
   if(e.target.closest('#barPlay,#npvPlay')){e.preventDefault();e.stopPropagation()} // would pause it again
   sdkPlayer.resume().catch(()=>{});setTimeout(poll,600);
 },true);
+/* Track to track: Spotify moves through the album itself, but can leave the next track loaded and paused.
+   Start it, but only if it's the one that was due next, so an album still stops after its last track. */
+let upNext=null,lastUri='';
+function keepGoing(st){
+  const uri=st?.track_window?.current_track?.uri;if(!uri)return;
+  if(!st.paused){upNext=st.track_window.next_tracks?.[0]?.uri||null;lastUri=uri;return}
+  if(uri===lastUri){if(st.position>0&&st.position<(st.duration||0)-1500)upNext=null;return} // paused mid-track on purpose
+  lastUri=uri;
+  if(uri!==upNext||st.position>1000)return;
+  upNext=null;const seq=playSeq;
+  setTimeout(async()=>{
+    try{
+      const now=await sdkPlayer.getCurrentState();
+      if(seq!==playSeq||needTap||!now?.paused||now.position>1000||now.track_window?.current_track?.uri!==uri)return;
+      await sdkPlayer.resume();setTimeout(poll,600);
+    }catch(e){}
+  },900);
+}
 /* Spotify sometimes loads an album here but leaves it paused at the start: nudge it once */
 function ensurePlaying(devId){
   const seq=++playSeq;
@@ -1118,7 +1136,9 @@ function ensurePlaying(devId){
   setTimeout(async()=>{
     try{
       const st=await sdkPlayer.getCurrentState();
-      if(seq!==playSeq||needTap||!st||!st.paused||st.position>1000)return;
+      if(seq!==playSeq||!st)return;
+      if(st.repeat_mode===2)api('/me/player/repeat?state=off&device_id='+encodeURIComponent(devId),{method:'PUT'}).catch(()=>{}); // "repeat one" would never reach track 2
+      if(needTap||!st.paused||st.position>1000)return;
       await sdkPlayer.resume();setTimeout(poll,600);
     }catch(e){}
   },1800);
@@ -1323,7 +1343,7 @@ $('#npvSeek').addEventListener('change',async()=>{
 function togglePlay(){
   if(sdkPlayer)try{sdkPlayer.activateElement()}catch(e){}
   if(!state)return;
-  playSeq++;
+  playSeq++;upNext=null;
   state.progress_ms=curPos();polledAt=Date.now();
   ctl(state.is_playing?'/me/player/pause':'/me/player/play','PUT');
   state.is_playing=!state.is_playing;renderBar();
