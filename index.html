@@ -35,6 +35,8 @@ h1{font:800 44px/1.05 Archivo;margin:0 0 6px;letter-spacing:-.02em}
 .field input{width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
 .field input:focus,select:focus,button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .btn{height:50px;border-radius:12px;border:0;background:var(--hot);color:#fff;font-weight:700;width:100%;font-size:16px}
+.linkbtn{display:block;width:100%;min-height:44px;background:none;border:0;padding:8px 0;text-decoration:underline;color:var(--dim)}
+.mvcode{display:block;width:100%;height:96px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:12px 14px;font:16px/1.4 ui-monospace,Menlo,monospace;resize:none;word-break:break-all;margin-bottom:12px}
 .btn.ghost{background:var(--panel);border:1px solid var(--line);color:var(--ink)}
 .hint{font-size:13px;color:var(--dim);margin-top:14px;text-align:left}
 .hint a{color:var(--ink)}
@@ -225,6 +227,7 @@ dt{color:var(--dim)}dd{margin:0}
       <li>Click <b>Generate new token</b>.</li>
       <li>Copy the long code it shows and paste it here.</li>
     </ol><p class="hint">Binflip only reads your collection with it. You can delete the token on that same Discogs page at any time.</p></details>
+    <button class="hint linkbtn" type="button" id="mvPasteLogin">Have a move code from another Binflip?</button>
     <p class="legal">Binflip is free and keeps everything on your device. <a href="privacy.html">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener">Feedback</a><br>This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. “Discogs” is a trademark of Zink Media, LLC.</p>
   </form>
 </section>
@@ -297,7 +300,7 @@ dt{color:var(--dim)}dd{margin:0}
 /* save cover images on this device */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* auto-update: reload when a newer version is published */
-const BUILD='1797433395';
+const BUILD='1798663958';
 (()=>{
   try{const u=new URL(location.href);if(u.searchParams.has('v')&&!u.searchParams.has('code')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
   let busy=false;
@@ -749,6 +752,8 @@ function openSettings(){
   <div class="sect"><h5>Music</h5><p class="sp-note">Play buttons open albums in:</p>
   ${servicePicker()}
   ${svc()==='spotify'?(spOn?'<p class="sp-note">Albums play right here in Binflip, with the Now Playing screen.</p><button class="btn spot" id="sSpot">Spotify settings</button>':'<p class="sp-note">Opens albums in the Spotify app. With Spotify Premium you can make them play inside Binflip instead, with the spinning record and Now Playing screen.</p><button class="btn spot" id="sSpot">Set up playing inside Binflip</button>'):`<p class="sp-note">Opens a search for the album in ${esc(SERVICES[svc()].name)}. It’s usually the first result.</p>`}</div>
+  <div class="sect"><h5>Move my data</h5><p class="sp-note">Your listening log lives only in this browser. Copy it, with your settings, to another phone, computer or Home Screen app.</p>
+  <div class="row2"><button class="btn ghost" id="sMove">Send my data</button><button class="btn ghost" id="sPaste">Enter a move code</button></div></div>
   <div class="sect"><h5>About Binflip</h5><p class="sp-note">Free, with no ads or tracking. Everything stays on this device. <a href="privacy.html" style="color:var(--ink)">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener" style="color:var(--ink)">Send feedback</a></p>
   <p class="legal" style="margin-top:6px">This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. “Discogs” is a trademark of Zink Media, LLC. Spotify is a trademark of Spotify AB; Binflip is not affiliated with Spotify. Other service names are trademarks of their owners.</p></div>
   <button class="btn ghost" id="sClose" style="margin-top:18px">Close</button>`);
@@ -763,6 +768,7 @@ function openSettings(){
   $('#sOut').onclick=()=>{closeDetail();signOut()};
   if($('#sSpot'))$('#sSpot').onclick=()=>{if(S)S.open()};
   bindServicePicker(openSettings);
+  $('#sMove').onclick=openMoveOut;$('#sPaste').onclick=openMovePaste;
   $('#sClose').onclick=closeDetail;
 }
 $('#settingsBtn').onclick=openSettings;
@@ -801,6 +807,109 @@ $('#refresh').onclick=()=>quickSync(false);
 function signOut(){store.del('cache');store.del('creds');store.del('pos');creds={};all=[];$('#app').classList.add('hidden');$('#login').classList.remove('hidden');$('#user').value='';$('#token').value=''}
 $('#loginForm').addEventListener('submit',e=>{e.preventDefault();creds={user:$('#user').value.trim(),token:$('#token').value.trim()};store.set('creds',creds);load(true)});
 
+/* ---- move my data: listening log and settings, never tokens ---- */
+// Set MOVE_TO (like 'https://binflip.example.com/') when Binflip changes address. The old address then says so and offers the move.
+const MOVE_TO='',OLD_HOST='tourdesteve.github.io';
+const FILTER_KEYS=['sort','fGenre','fFormat','fDecade','fFolder','fPlayed'];
+const recs=n=>n+(n===1?' play':' plays');
+const oldHome=()=>!!MOVE_TO&&location.hostname===OLD_HOST;
+// A code is "BF1." + base64url JSON. Plays are packed as id.seconds-since-the-one-before, in base 36.
+function moveCode(){
+  let t=0;const pl=[...getPlays()].sort((a,b)=>a.at-b.at).map(p=>{const s=Math.floor(p.at/1000),o=(+p.id).toString(36)+'.'+(s-t).toString(36);t=s;return o}).join('_');
+  const d={user:creds.user||'',service:store.get('service'),view:store.get('view'),filters:store.get('filters'),plays:pl,tok:creds.token?1:0,sp:store.get('spotify')?.refresh?1:0};
+  return 'BF1.'+btoa(Array.from(new TextEncoder().encode(JSON.stringify(d)),b=>String.fromCharCode(b)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+// Reads a code, or a link holding one. Anything unexpected is dropped, because a link can come from anyone.
+function readMove(text){
+  const m=String(text||'').replace(/\s+/g,'').match(/BF1\.([\w-]+)/);if(!m)return null;
+  try{
+    const d=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    let t=0;const plays=[];
+    for(const o of String(d.plays||'').split('_').filter(Boolean)){
+      const [a,b]=o.split('.'),id=parseInt(a,36);t+=parseInt(b,36);
+      if(!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(t)||t<0||t*1000>Date.now()+864e5)return null;
+      plays.push({id,at:t*1000});
+    }
+    const filters={};for(const k of FILTER_KEYS)if(typeof d.filters?.[k]==='string')filters[k]=d.filters[k].slice(0,100);
+    return{user:typeof d.user==='string'?d.user.trim().slice(0,100):'',service:Object.hasOwn(SERVICES,d.service)?d.service:null,
+      view:['shelf','grid','wall','stats'].includes(d.view)?d.view:null,filters,plays,tok:!!d.tok,sp:!!d.sp};
+  }catch(e){return null}
+}
+function addPlays(list){
+  const have=getPlays(),key=p=>p.id+'@'+Math.floor(p.at/1000),seen=new Set(have.map(key)),out=[...have];
+  let n=0;for(const p of list)if(!seen.has(key(p))){seen.add(key(p));out.push(p);n++}
+  if(!n)return 0;
+  out.sort((a,b)=>a.at-b.at);const keep=out.slice(-5000);
+  store.set('plays',keep);
+  return getPlays().length===keep.length?n:-1;
+}
+function openMoveOut(){
+  const code=moveCode(),n=getPlays().length,app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+  window.Crate.openSheet(`<h4>${oldHome()?'Binflip has moved':'Send my data'}</h4>
+  <p class="sp-note">${oldHome()?`The new address is <b style="color:var(--ink)">${esc(new URL(MOVE_TO).host)}</b>. `:''}This takes ${n?'your listening log ('+recs(n)+'), ':''}your Discogs username and your settings with you. Your Discogs token and Spotify sign-in stay here. Nothing is deleted from this copy.</p>
+  ${oldHome()&&!app?`<a class="btn" id="mvGo" style="display:grid;place-items:center;text-decoration:none;margin:6px 0 16px" href="${esc(MOVE_TO)}#move=${code}">Move to the new address</a><p class="sp-note">Using Binflip from your Home Screen there? Copy this code and enter it in the new app instead.</p>`:
+    `<p class="sp-note">Copy this code. ${oldHome()?'Open the new address in Safari, add it to your Home Screen, then open it and tap':'In the other Binflip, tap'} <b style="color:var(--ink)">${oldHome()?'Have a move code':'Enter a move code'}</b>${oldHome()?'':' in Settings, or the move code link on the sign-in screen'}.</p>`}
+  <textarea class="mvcode" id="mvCode" readonly aria-label="Move code">${code}</textarea>
+  <button class="btn ${oldHome()&&!app?'ghost':''}" id="mvCopy" style="margin-bottom:10px">Copy code</button>
+  <button class="btn ghost" id="mvClose">${oldHome()?'Not now':'Close'}</button>`);
+  $('#mvCopy').onclick=async()=>{const el=$('#mvCode');let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch(e){el.focus();el.setSelectionRange(0,code.length);try{ok=document.execCommand('copy')}catch(e){}}toast(ok?'Code copied':'Select the code and copy it')};
+  $('#mvClose').onclick=closeDetail;
+}
+function openMovePaste(){
+  window.Crate.openSheet(`<h4>Enter a move code</h4><p class="sp-note">In your other Binflip, open Settings and tap <b style="color:var(--ink)">Send my data</b>, then copy the code and paste it here.</p>
+  <textarea class="mvcode" id="mvIn" aria-label="Move code" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="BF1.…"></textarea>
+  <button class="btn" id="mvRead" style="margin-bottom:10px">Continue</button><button class="btn ghost" id="mvClose">Cancel</button>`);
+  $('#mvRead').onclick=()=>{const d=readMove($('#mvIn').value);if(!d){toast('That code isn’t complete. Copy it again.');return}confirmMove(d)};
+  $('#mvClose').onclick=closeDetail;
+}
+const MOVE_KEY='crate.moveIn';
+const forgetMove=()=>{try{sessionStorage.removeItem(MOVE_KEY)}catch(e){}};
+function confirmMove(d){
+  const n=d.plays.length,here=creds.user,same=here&&d.user.toLowerCase()===here.toLowerCase();
+  window.Crate.openSheet(`<h4>Bring your data here?</h4>
+  <p class="sp-note">${n?`This adds <b style="color:var(--ink)">${recs(n)}</b> to the listening log here.`:'There are no plays in this listening log.'} ${here?(same||!d.user?'Your settings here stay as they are.':`It came from <b style="color:var(--ink)">${esc(d.user)}</b>, and you’re signed in here as <b style="color:var(--ink)">${esc(here)}</b>. Your account and settings here stay as they are.`):d.user?`It also opens the Discogs collection of <b style="color:var(--ink)">${esc(d.user)}</b> with the same settings.`:''}</p>
+  <button class="btn" id="mvYes" style="margin-bottom:10px">Bring it here</button><button class="btn ghost" id="mvNo">Not now</button>`);
+  $('#mvNo').onclick=()=>{forgetMove();closeDetail()};
+  $('#mvYes').onclick=()=>{$('#mvYes').disabled=true;takeMove(d)};
+}
+async function takeMove(d){
+  const n=addPlays(d.plays);
+  if(n<0){$('#mvYes').disabled=false;toast('This browser couldn’t save the log. Free up some space and try again.');return}
+  forgetMove();
+  const signIn=!creds.user&&!!d.user;
+  if(!store.get('service')&&d.service)store.set('service',d.service);
+  closeDetail();
+  if(signIn){
+    if(d.view)mode=d.view;
+    store.set('filters',d.filters);
+    creds={user:d.user,token:''};store.set('creds',creds);$('#user').value=d.user;
+    const done=load(true);while(loading&&!all.length)await sleep(100);
+    // The filters can name folders or decades that only the full collection has, so set them again once it is in.
+    const early=JSON.stringify(store.get('filters'));
+    done.then(()=>{if(all.length&&JSON.stringify(store.get('filters'))===early&&early!==JSON.stringify(d.filters)){store.set('filters',d.filters);boot(view[cur]?.inst)}});
+  }else if(all.length)apply(view[cur]?.inst);
+  applyService();
+  if($('#app').classList.contains('hidden')){toast(n?recs(n)+' added':'Settings added');if(signIn&&d.tok)$('#err').textContent+=' Your listening log is safe here. If your collection is private, add your token above.';return}
+  const todo=[signIn&&d.tok?'Add your Discogs token again in Settings to see grading, notes and value.':'',d.sp&&!window.CrateSpotify?.connected()?`Connect Spotify again in Settings. First add <b style="color:var(--ink);word-break:break-all">${esc(location.origin+location.pathname)}</b> to the Redirect URIs of your app at developer.spotify.com.`:''].filter(Boolean);
+  window.Crate.openSheet(`<h4>Your data is here</h4><p class="sp-note">${n?recs(n)+' added to your listening log.':d.plays.length?'Your listening log was already here, so nothing was added twice.':'Your settings are here.'}</p>
+  ${todo.length?`<p class="sp-note">To finish:</p><ol class="steps">${todo.map(x=>`<li>${x}</li>`).join('')}</ol>`:''}
+  ${todo.length?'<button class="btn" id="mvSet" style="margin-bottom:10px">Open Settings</button>':''}<button class="btn ghost" id="mvDone">Done</button>`);
+  if($('#mvSet'))$('#mvSet').onclick=openSettings;
+  $('#mvDone').onclick=closeDetail;
+}
+// The code sits after the # in a move link, so it is never sent to a server. It is kept for this tab in case the page updates itself.
+function checkMove(){
+  let raw='';
+  if(location.hash.startsWith('#move=')){raw=location.hash.slice(6);history.replaceState(null,'',location.pathname+location.search);try{sessionStorage.setItem(MOVE_KEY,raw)}catch(e){}}
+  else try{raw=sessionStorage.getItem(MOVE_KEY)||''}catch(e){}
+  if(!raw)return false;
+  const d=readMove(raw);
+  if(!d){forgetMove();toast('That move link isn’t complete. Send your data again.');return true}
+  confirmMove(d);return true;
+}
+$('#mvPasteLogin').onclick=openMovePaste;
+addEventListener('hashchange',checkMove);
+
 /* start */
 if(creds.user||creds.token){
   $('#user').value=creds.user||'';const c=store.get('cache');
@@ -811,6 +920,7 @@ if(creds.user||creds.token){
     else setTimeout(freshen,1500);
   }else load(true);
 }
+if(!checkMove()&&oldHome()&&(creds.user||getPlays().length))openMoveOut();
 }
 </script>
 <style>
