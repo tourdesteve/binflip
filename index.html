@@ -249,7 +249,7 @@ body.hasyt{--dock:calc(64px + max(200px,56.25vw) + var(--safeB))}
       <li>Copy the long code it shows and paste it here.</li>
     </ol><p class="hint">Thumbcrate only reads your collection with it. You can delete the token on that same Discogs page at any time.</p></details>
     <button class="hint linkbtn" type="button" id="mvPasteLogin">Have a move code from Binflip or another device?</button>
-    <p class="legal">Thumbcrate is free and keeps everything on your device. <a href="privacy.html">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener">Feedback</a><br>This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. “Discogs” is a trademark of Zink Media, LLC.</p>
+    <p class="legal">Thumbcrate is free, with no ads or tracking. <a href="privacy.html">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener">Feedback</a><br>This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. “Discogs” is a trademark of Zink Media, LLC.</p>
   </form>
 </section>
 
@@ -325,7 +325,7 @@ body.hasyt{--dock:calc(64px + max(200px,56.25vw) + var(--safeB))}
 /* save cover images on this device */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* auto-update: reload when a newer version is published */
-const BUILD='1798678497';
+const BUILD='1798678642';
 (()=>{
   try{const u=new URL(location.href);if(u.searchParams.has('v')&&!u.searchParams.has('code')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
   let busy=false;
@@ -351,7 +351,7 @@ const spotifyURL=x=>{const a=x.artist.split(', ')[0].replace(/^various$/i,''),t=
 const SPOTIFY_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9.6c3.4-1 7.2-.7 10 .9M7.6 12.6c2.8-.8 5.7-.5 8.2.8M8.2 15.4c2.1-.5 4.3-.3 6.2.6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
 const PLAY_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 const SERVICES={
-  here:{name:'YouTube, right here',color:'#ff5a52',url:q=>'https://music.youtube.com/search?q='+q},
+  here:{name:'Right here',color:'#ff5a52',url:q=>'https://music.youtube.com/search?q='+q},
   spotify:{name:'Spotify',color:'#1ed760',url:q=>'https://open.spotify.com/search/'+q},
   apple:{name:'Apple Music',color:'#ff4d5e',url:q=>'https://music.apple.com/us/search?term='+q},
   youtube:{name:'YouTube Music',color:'#ff5a52',url:q=>'https://music.youtube.com/search?q='+q},
@@ -801,7 +801,7 @@ function openSettings(){
   ${svc()==='spotify'?(spOn?'<p class="sp-note">Albums play right here in Thumbcrate, with the Now Playing screen.</p><button class="btn spot" id="sSpot">Spotify settings</button>':'<p class="sp-note">Opens albums in the Spotify app. With Spotify Premium you can make them play inside Thumbcrate instead, with the spinning record and Now Playing screen.</p><button class="btn spot" id="sSpot">Set up playing inside Thumbcrate</button>'):svc()==='here'?'<p class="sp-note">Plays the YouTube videos that Discogs lists for each release, inside Thumbcrate. Not every release has them, and some have only a few of the songs.</p>':`<p class="sp-note">Opens a search for the album in ${esc(SERVICES[svc()].name)}. It’s usually the first result.</p>`}</div>
   <div class="sect"><h5>Move my data</h5><p class="sp-note">Your listening log lives only in this browser. Copy it, with your settings, to another phone, computer or Home Screen app.</p>
   <div class="row2"><button class="btn ghost" id="sMove">Send my data</button><button class="btn ghost" id="sPaste">Enter a move code</button></div></div>
-  <div class="sect"><h5>About Thumbcrate</h5><p class="sp-note">Free, with no ads or tracking. Everything stays on this device. <a href="privacy.html" style="color:var(--ink)">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener" style="color:var(--ink)">Send feedback</a></p>
+  <div class="sect"><h5>About Thumbcrate</h5><p class="sp-note">Free, with no ads or tracking. Your listening log and settings stay on this device. <a href="privacy.html" style="color:var(--ink)">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener" style="color:var(--ink)">Send feedback</a></p>
   <p class="legal" style="margin-top:6px">This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. “Discogs” is a trademark of Zink Media, LLC. Spotify is a trademark of Spotify AB; Thumbcrate is not affiliated with Spotify. Other service names are trademarks of their owners.</p></div>
   <button class="btn ghost" id="sClose" style="margin-top:18px">Close</button>`);
   $('#sFull').onclick=()=>{closeDetail();load(true)};
@@ -859,7 +859,7 @@ async function playHere(x,track){
   const f=document.createElement('iframe');
   f.title='YouTube player: '+x.title;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
   f.referrerPolicy='strict-origin-when-cross-origin';f.src='https://www.youtube-nocookie.com/embed/'+order[0]+'?'+q;
-  $('#ytBox').replaceChildren(f);$('#yt').classList.remove('hidden');document.body.classList.add('hasyt');
+  $('#toast').classList.remove('on');$('#ytBox').replaceChildren(f);$('#yt').classList.remove('hidden');document.body.classList.add('hasyt');
   markPlaying(x.id,true);
   const log=getPlays(),last=log.filter(p=>p.id===x.id).pop();
   if(!last||Date.now()-last.at>=45*60000){log.push({id:x.id,at:Date.now()});store.set('plays',log.slice(-5000))}
