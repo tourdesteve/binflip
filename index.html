@@ -207,18 +207,18 @@ dt{color:var(--dim)}dd{margin:0}
 .copyrow{display:flex;gap:8px;align-items:center;margin-top:6px}
 .copyrow code{flex:1;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;overflow-wrap:anywhere}
 .copyrow button{flex:none;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-weight:600}
-#yt{position:fixed;right:16px;bottom:calc(16px + var(--safeB));z-index:26;width:480px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px #000a}
+#dock{position:fixed;right:16px;bottom:calc(16px + var(--safeB));z-index:26;width:420px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px #000a}
 .yth{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px}
 .yth>div{flex:1;line-height:1.25}
 .yth b,.yth span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yth b{font-size:14px}.yth span{font-size:13px;color:var(--dim)}
-#ytBox{aspect-ratio:16/9;min-height:200px;background:#000}
-#ytBox iframe{display:block;width:100%;height:100%;min-height:200px;border:0}
-@media(max-width:700px){#yt{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;border-width:1px 0 0;padding-bottom:var(--safeB)}}
-body.hasyt{--dock:calc(64px + max(200px,56.25vw) + var(--safeB))}
-.hasyt #grid,.hasyt #stats,.hasyt .scrub,.hasyt .panel{padding-bottom:calc(var(--dock) + 20px)}
-.hasyt .toast{bottom:auto;top:calc(16px + var(--safeT))}
-@media(min-width:701px){body.hasyt{--dock:350px}}
+#dockBox{height:232px;padding:0 8px 8px}
+#dockBox iframe{display:block;width:100%!important;height:224px!important;border:0;border-radius:12px}
+@media(max-width:700px){#dock{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;border-width:1px 0 0;padding-bottom:var(--safeB)}}
+body.hasdock{--dockh:calc(296px + var(--safeB))}
+.hasdock #grid,.hasdock #stats,.hasdock .scrub,.hasdock .panel{padding-bottom:calc(var(--dockh) + 20px)}
+.hasdock .toast{bottom:auto;top:calc(16px + var(--safeT))}
+@media(min-width:701px){body.hasdock{--dockh:320px}}
 @media(prefers-reduced-motion:reduce){.skel{animation:none}.slot.playing .disc{animation:none;transform:translateX(42%)}.logo{animation:none}.disc,.panel,#sheet,#fsheet{transition:none}}
 </style>
 </head>
@@ -310,9 +310,9 @@ body.hasyt{--dock:calc(64px + max(200px,56.25vw) + var(--safeB))}
   <div class="row2"><button class="btn ghost" id="fClear">Clear all</button><button class="btn" id="fDone">Show records</button></div>
 </div></div>
 <div id="sheet" aria-hidden="true"><div class="panel" role="dialog" aria-modal="true" id="panel"></div></div>
-<div id="yt" class="hidden" role="region" aria-label="Player">
-  <div class="yth"><div><b id="ytT"></b><span id="ytA"></span></div><button class="icon" id="ytClose" aria-label="Stop and close the player"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div id="ytBox"></div>
+<div id="dock" class="hidden" role="region" aria-label="Player">
+  <div class="yth"><div><b id="dockT"></b><span id="dockA"></span></div><button class="icon" id="dockClose" aria-label="Stop and close the player"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="dockBox"></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -321,7 +321,7 @@ body.hasyt{--dock:calc(64px + max(200px,56.25vw) + var(--safeB))}
 /* save cover images on this device */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* auto-update: reload when a newer version is published */
-const BUILD='1798679491';
+const BUILD='1798680009';
 (()=>{
   try{const u=new URL(location.href);if(u.searchParams.has('v')&&!u.searchParams.has('code')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
   let busy=false;
@@ -347,7 +347,6 @@ const spotifyURL=x=>{const a=x.artist.split(', ')[0].replace(/^various$/i,''),t=
 const SPOTIFY_ICON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9.6c3.4-1 7.2-.7 10 .9M7.6 12.6c2.8-.8 5.7-.5 8.2.8M8.2 15.4c2.1-.5 4.3-.3 6.2.6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
 const PLAY_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 const SERVICES={
-  here:{name:'Right here',color:'#ff5a52',url:q=>'https://music.youtube.com/search?q='+q},
   spotify:{name:'Spotify',color:'#1ed760',url:q=>'https://open.spotify.com/search/'+q},
   apple:{name:'Apple Music',color:'#ff4d5e',url:q=>'https://music.apple.com/us/search?term='+q},
   youtube:{name:'YouTube Music',color:'#ff5a52',url:q=>'https://music.youtube.com/search?q='+q},
@@ -360,7 +359,11 @@ const albumQuery=x=>{const a=x.artist.split(', ')[0].replace(/\s*\(\d+\)$/,'').r
 const serviceURL=x=>SERVICES[svc()].url(albumQuery(x));
 const inCrate=()=>svc()==='spotify'&&!!window.CrateSpotify?.connected();
 const svcIcon=()=>svc()==='spotify'?SPOTIFY_ICON:PLAY_ICON;
-const playsHere=()=>inCrate()||svc()==='here';
+// Apple Music, and Spotify without a connected account, play in the service's own embedded player, where people sign in themselves.
+// Finding albums on Spotify needs functions/api/spotify; Apple's search is open to everyone.
+let embedReady=false;
+const embeds=()=>svc()==='apple'||(svc()==='spotify'&&!inCrate()&&embedReady);
+const playsHere=()=>inCrate()||embeds();
 const playLabel=()=>playsHere()?'Play':'Open in '+SERVICES[svc()].name;
 function applyService(){
   document.documentElement.style.setProperty('--svc',SERVICES[svc()].color);
@@ -369,7 +372,7 @@ function applyService(){
 }
 let all=[],view=[],folders={},cur=0,mode=store.get('view')||'shelf',creds=store.get('creds')||{};
 
-window.Crate={applyService:()=>applyService(),service:()=>svc(),firstRun:()=>firstRun(),markPlaying:(id,on)=>markPlaying(id,on),byId:id=>all.find(x=>x.id===id),byInst:i=>all.find(x=>String(x.inst)===String(i)),get current(){return view[cur]},toast:m=>toast(m),esc,store,$,spotifyURL,openSheet:h=>{$('#panel').innerHTML='<div class="grab"></div>'+h;$('#sheet').classList.add('open');$('#sheet').setAttribute('aria-hidden','false')},closeSheet:()=>closeDetail()};
+window.Crate={serviceURL:x=>serviceURL(x),openDock:(x,sub,stop)=>openDock(x,sub,stop),stopDock:()=>stopHere(),embeds:()=>embeds(),applyService:()=>applyService(),service:()=>svc(),firstRun:()=>firstRun(),markPlaying:(id,on)=>markPlaying(id,on),byId:id=>all.find(x=>x.id===id),byInst:i=>all.find(x=>String(x.inst)===String(i)),get current(){return view[cur]},toast:m=>toast(m),esc,store,$,spotifyURL,openSheet:h=>{$('#panel').innerHTML='<div class="grab"></div>'+h;$('#sheet').classList.add('open');$('#sheet').setAttribute('aria-hidden','false')},closeSheet:()=>closeDetail()};
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
 
 /* Discogs answers only requests that carry a sign-in. A personal access token goes straight to Discogs from here.
@@ -771,7 +774,7 @@ async function openDetail(x){
     <p class="attrib" style="text-align:left;padding:0;margin:4px 0 10px"><a href="https://www.discogs.com/release/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">Data provided by Discogs.</a></p>
     <div id="more"><p class="hint">Loading tracklist…</p></div>
     <a class="btn spot" data-inst="${esc(x.inst)}" style="margin-top:16px" href="${esc(serviceURL(x))}" target="_blank" rel="noopener">${svcIcon()}${esc(playLabel())}</a>
-    ${inCrate()?`<button class="hint" data-rematch="${esc(x.inst)}" style="background:none;border:0;padding:8px 0;margin:4px 0 0;text-decoration:underline;color:var(--dim)">Wrong album? Pick a different Spotify version</button>`:''}
+    ${playsHere()?`<button class="hint" data-rematch="${esc(x.inst)}" style="background:none;border:0;padding:8px 0;margin:4px 0 0;text-decoration:underline;color:var(--dim)">Wrong album? Pick a different version</button>`:''}
     <div class="row2" style="margin-top:10px"><a class="btn ghost" href="https://www.discogs.com/release/${encodeURIComponent(x.id)}" target="_blank" rel="noopener">Open on Discogs</a><button class="btn ghost" id="close">Close</button></div>
   </div></div>`;
   $('#sheet').classList.add('open');$('#sheet').setAttribute('aria-hidden','false');
@@ -781,7 +784,6 @@ async function openDetail(x){
     if(!$('#more'))return;
     const tl=(d.tracklist||[]).filter(t=>t.type_!=='heading');
     $('#more').innerHTML=(d.notes||d.country?`<dl>${d.country?`<dt>Country</dt><dd>${esc(d.country)}</dd>`:''}${d.community?.have?`<dt>On Discogs</dt><dd>${d.community.have.toLocaleString()} have · ${d.community.want.toLocaleString()} want</dd>`:''}${d.lowest_price?`<dt>Lowest price</dt><dd>$${Number(d.lowest_price).toFixed(2)}</dd>`:''}</dl>`:'')+
-      (svc()==='here'?`<p class="hint" style="margin:10px 0 0">${videosOf(d).length?videosOf(d).length+' video'+(videosOf(d).length>1?'s':'')+' to play here':'Discogs lists no videos for this one, so Play searches YouTube Music.'}</p>`:'')+
       (tl.length?`<ol class="tracks" data-inst="${esc(x.inst)}">${tl.map((t,i)=>`<li data-n="${i}" data-title="${esc(t.title)}"><span class="p">${esc(t.position)}</span><span>${esc(t.title)}</span><span class="d">${esc(t.duration)}</span></li>`).join('')}</ol>`:'');
   }catch(e){if($('#more'))$('#more').innerHTML=''}
 }
@@ -816,7 +818,7 @@ function openSettings(){
   <div class="row2"><button class="btn ghost" id="sFull">Reload everything</button><button class="btn ghost" id="sOut">Switch account</button></div></div>
   <div class="sect"><h5>Music</h5><p class="sp-note">Play buttons use:</p>
   ${servicePicker()}
-  ${svc()==='spotify'?(spOn?'<p class="sp-note">Albums play right here in Thumbcrate, with the Now Playing screen.</p><button class="btn spot" id="sSpot">Spotify settings</button>':'<p class="sp-note">Opens albums in the Spotify app. With Spotify Premium you can make them play inside Thumbcrate instead, with the spinning record and Now Playing screen.</p><button class="btn spot" id="sSpot">Set up playing inside Thumbcrate</button>'):svc()==='here'?'<p class="sp-note">Plays the YouTube videos that Discogs lists for each release, inside Thumbcrate. Not every release has them, and some have only a few of the songs.</p>':`<p class="sp-note">Opens a search for the album in ${esc(SERVICES[svc()].name)}. It’s usually the first result.</p>`}</div>
+  ${svc()==='spotify'?(spOn?'<p class="sp-note">Albums play right here in Thumbcrate, with the Now Playing screen.</p><button class="btn spot" id="sSpot">Spotify settings</button>':`<p class="sp-note">${embedReady?'Albums play right here in Spotify’s own player, with your own account. Tap play on it to start. If you hear only short previews, <a href="https://accounts.spotify.com/login" target="_blank" rel="noopener" style="color:var(--ink)">sign in to Spotify</a> in this browser first.':'Opens albums in the Spotify app.'}</p><p class="sp-note">With Spotify Premium you can connect your account for the spinning record and Now Playing screen. It takes about 5 minutes.</p><button class="btn spot" id="sSpot">Connect Spotify Premium</button>`):svc()==='apple'?'<p class="sp-note">Albums play right here in Apple Music’s own player. Tap play on it to start, and sign in there with your own subscription for whole songs. Without one you hear previews.</p>':`<p class="sp-note">Opens a search for the album in ${esc(SERVICES[svc()].name)}. It’s usually the first result.</p>`}</div>
   <div class="sect"><h5>Move my data</h5><p class="sp-note">Your listening log lives only in this browser. Copy it, with your settings, to another phone, computer or Home Screen app.</p>
   <div class="row2"><button class="btn ghost" id="sMove">Send my data</button><button class="btn ghost" id="sPaste">Enter a move code</button></div></div>
   <div class="sect"><h5>About Thumbcrate</h5><p class="sp-note">Free, with no ads or tracking. Your listening log and settings stay on this device. <a href="privacy.html" style="color:var(--ink)">Privacy</a> · <a href="https://github.com/tourdesteve/binflip/issues" target="_blank" rel="noopener" style="color:var(--ink)">Send feedback</a></p>
@@ -837,63 +839,33 @@ function openSettings(){
 }
 $('#settingsBtn').onclick=openSettings;
 function servicePicker(none){const cur=none?'':svc();return `<div class="svcs" role="radiogroup" aria-label="Music service">${Object.entries(SERVICES).map(([k,v])=>`<button role="radio" aria-checked="${k===cur}" data-svc="${k}" class="${k===cur?'on':''}" style="--c:${v.color}">${esc(v.name)}</button>`).join('')}</div>`}
-function bindServicePicker(after){document.querySelectorAll('.svcs [data-svc]').forEach(b=>b.onclick=()=>{store.set('service',b.dataset.svc);applyService();after&&after()})}
+function bindServicePicker(after){document.querySelectorAll('.svcs [data-svc]').forEach(b=>b.onclick=()=>{store.set('service',b.dataset.svc);stopHere();applyService();after&&after()})}
 let firstRunShown=false;
 function firstRun(){
   if(firstRunShown||store.get('service')||$('#app').classList.contains('hidden')||$('#sheet').classList.contains('open'))return;
   firstRunShown=true;
-  window.Crate.openSheet(`<h4>How do you listen?</h4><p class="sp-note">Play albums right here using the YouTube videos listed on Discogs, with no account needed, or pick a music app for the Play buttons to open. You can change this any time in Settings.</p>${servicePicker(true)}<button class="btn ghost" id="frSkip">Decide later</button>`);
-  bindServicePicker(()=>{closeDetail();toast(svc()==='here'?'Albums will play right here':'Albums will open in '+SERVICES[svc()].name)});
-  $('#frSkip').onclick=()=>{store.set('service','here');applyService();closeDetail()};
+  window.Crate.openSheet(`<h4>How do you listen?</h4><p class="sp-note">${embedReady?'With Spotify and Apple Music, albums play':'With Apple Music, albums play'} right here in Thumbcrate, using your own account. The others open in their own app. You can change this any time in Settings.</p>${servicePicker(true)}<button class="btn ghost" id="frSkip">Decide later</button>`);
+  bindServicePicker(()=>{closeDetail();toast(playsHere()?'Albums will play right here':'Albums will open in '+SERVICES[svc()].name)});
+  $('#frSkip').onclick=()=>{store.set('service','spotify');applyService();closeDetail()};
 }
 let ty=0;$('#panel').addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
 $('#panel').addEventListener('touchend',e=>{if($('#panel').scrollTop<=0&&e.changedTouches[0].clientY-ty>90)closeDetail()},{passive:true});
 
-/* ---- play right here: the YouTube videos that Discogs lists on a release ----
-   YouTube's rules: the player stays visible, at least 200 by 200 pixels, with nothing on top of it. */
-function videosOf(d){
-  const out=[];
-  for(const v of d?.videos||[]){const m=String(v.uri||'').match(/(?:[?&]v=|youtu\.be\/)([\w-]{11})(?![\w-])/);if(m&&v.embed!==false&&!out.some(o=>o.id===m[1]))out.push({id:m[1],title:String(v.title||'')})}
-  return out;
-}
-const plain=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-let hereSeq=0;
-async function playHere(x,track){
-  const seq=++hereSeq;let d=detailCache[x.id];
-  if(!d){toast('Finding “'+x.title+'”…');try{d=detailCache[x.id]=await api('/releases/'+x.id)}catch(e){toast(e.message);return}}
-  if(seq!==hereSeq)return; // something else was picked meanwhile
-  const vids=videosOf(d);
-  if(!vids.length){
-    window.Crate.openSheet(`<h4>No videos for this one</h4><p class="sp-note">Discogs doesn’t list any YouTube videos for <b style="color:var(--ink)">${esc(x.title)}</b>.</p>
-    <a class="btn dgo" style="margin:12px 0 10px" href="${esc(SERVICES.here.url(albumQuery(x)))}" target="_blank" rel="noopener">Search YouTube Music</a><button class="btn ghost" id="hnClose">Close</button>`);
-    $('#hnClose').onclick=closeDetail;return;
-  }
-  let at=0;
-  if(track){const t=plain(track);at=t?vids.findIndex(v=>(' '+plain(v.title)+' ').includes(' '+t+' ')):-1;if(at<0){toast('No video for “'+track+'”');return}}
-  const order=[...vids.slice(at),...vids.slice(0,at)].map(v=>v.id);
-  const q=new URLSearchParams({autoplay:'1',playsinline:'1',rel:'0'});if(order.length>1)q.set('playlist',order.slice(1).join(','));
-  $('#ytT').textContent=x.title;$('#ytA').textContent=x.artist+' · '+vids.length+(vids.length===1?' video':' videos');
-  const f=document.createElement('iframe');
-  f.title='YouTube player: '+x.title;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
-  f.referrerPolicy='strict-origin-when-cross-origin';f.src='https://www.youtube-nocookie.com/embed/'+order[0]+'?'+q;
-  $('#toast').classList.remove('on');$('#ytBox').replaceChildren(f);$('#yt').classList.remove('hidden');document.body.classList.add('hasyt');
-  markPlaying(x.id,true);
-  const log=getPlays(),last=log.filter(p=>p.id===x.id).pop();
-  if(!last||Date.now()-last.at>=45*60000){log.push({id:x.id,at:Date.now()});store.set('plays',log.slice(-5000))}
+/* ---- the docked player: holds Spotify's or Apple Music's own embedded player (filled in by the Spotify part below) ---- */
+let stopDock=null;
+function openDock(x,sub,stop){
+  if(stopDock)stopDock();stopDock=stop;
+  $('#toast').classList.remove('on');$('#dockT').textContent=x.title;$('#dockA').textContent=sub;
+  const slot=document.createElement('div');$('#dockBox').replaceChildren(slot);
+  $('#dock').classList.remove('hidden');document.body.classList.add('hasdock');return slot;
 }
 function stopHere(){
-  hereSeq++;if($('#yt').classList.contains('hidden'))return;
-  $('#ytBox').replaceChildren();$('#yt').classList.add('hidden');document.body.classList.remove('hasyt');markPlaying(null,false);
+  if($('#dock').classList.contains('hidden'))return;
+  if(stopDock)stopDock();stopDock=null;
+  $('#dockBox').replaceChildren();$('#dock').classList.add('hidden');document.body.classList.remove('hasdock');markPlaying(null,false);
 }
-$('#ytClose').onclick=stopHere;
-document.addEventListener('click',e=>{
-  if(svc()!=='here')return;
-  const tr=e.target.closest('.tracks li[data-n]');
-  if(tr){const x=window.Crate.byInst(tr.closest('.tracks').dataset.inst);if(x)playHere(x,tr.dataset.title);return}
-  const a=e.target.closest('a.spot[data-inst]');if(!a)return;
-  const x=window.Crate.byInst(a.dataset.inst);if(!x)return;
-  e.preventDefault();e.stopPropagation();playHere(x);
-},true);
+$('#dockClose').onclick=stopHere;
+fetch('/api/spotify/search').then(r=>r.json()).then(j=>{if(j.ready){embedReady=true;applyService()}}).catch(()=>{});
 
 /* ---- modes & controls ---- */
 function setMode(m,silent){
@@ -911,7 +883,7 @@ $('#shuffle').onclick=()=>{
   let i=Math.floor(Math.random()*view.length);if(view.length>1&&i===cur)i=(i+1)%view.length;
   const x=view[i],S=window.CrateSpotify;
   if(mode!=='shelf'){setMode('shelf',true);renderShelf(x.inst)}else goTo(i,Math.abs(i-cur)<40);
-  if(inCrate())S.play(x);else if(svc()==='here')playHere(x);else setTimeout(()=>toast('Put this one on: '+x.title),400);
+  if(inCrate())S.play(x);else if(embeds())S.embed(x);else setTimeout(()=>toast('Put this one on: '+x.title),400);
 };
 $('#refresh').onclick=()=>quickSync(false);
 function signOut(){
@@ -1295,30 +1267,47 @@ function scoreAlbum(x,a,artist,various){
   return {sc,t,ar};
 }
 const hitOf=a=>({uri:a.uri,url:a.external_urls?.spotify,name:a.name,artist:(a.artists||[]).map(z=>z.name).join(', '),year:(a.release_date||'').slice(0,4),img:(a.images||[]).slice(-1)[0]?.url||'',type:a.album_type});
+async function searchApple(q){
+  // Apple's search is per country, and what's in the catalog differs between them.
+  const home=(navigator.language.split('-')[1]||'US').toUpperCase();
+  const ask=async c=>{const r=await fetch('https://itunes.apple.com/search?media=music&entity=album&limit=10&country='+c+'&term='+encodeURIComponent(q));if(!r.ok)throw new Error('Apple Music search is busy. Try again in a minute.');return (await r.json()).results||[]};
+  let list=[];try{list=await ask(/^[A-Z]{2}$/.test(home)?home:'US')}catch(e){if(home==='US')throw e}
+  if(!list.length&&home!=='US')list=await ask('US');
+  return{albums:{items:list.filter(a=>a.collectionId&&/^https:\/\/music\.apple\.com\//.test(a.collectionViewUrl||'')).map(a=>({uri:a.collectionViewUrl,external_urls:{},
+    name:String(a.collectionName).replace(/ - (Single|EP)$/,''),album_type:/ - (Single|EP)$/.exec(a.collectionName)?.[1].toLowerCase()||'album',artists:[{name:a.artistName}],release_date:a.releaseDate||'',images:[{url:a.artworkUrl100}]}))}};
+}
+async function searchAlbums(q){
+  if(connected())return api('/search?type=album&limit=10&q='+encodeURIComponent(q));
+  const r=await fetch('/api/spotify/search?q='+encodeURIComponent(q)),j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.message||'Spotify search failed');
+  return j;
+}
+const albumStore=()=>C.service()==='apple'?'amAlbums':'spAlbums',svcName=()=>C.service()==='apple'?'Apple Music':'Spotify';
 async function findAlbum(x,force){
-  const cache=store.get('spAlbums')||{};
+  const key=albumStore(),apple=key==='amAlbums',cache=store.get(key)||{};
   if(cache[x.id]&&!force)return cache[x.id];
   const artist=x.artist.split(', ')[0].replace(/\s*\(\d+\)$/,''),various=/^various/i.test(artist);
   const tries=[various?`album:${norm(x.title)}`:`album:${norm(x.title)} artist:${norm(artist)}`,`${various?'':artist+' '}${norm(x.title)}`,norm(x.title)];
   if(!various)tries.push(artist);
+  if(apple)tries.shift(); // field searches are Spotify's
   const seen=new Map();
   for(const q of tries){
-    let res;try{res=await api('/search?type=album&limit=10&q='+encodeURIComponent(q))}catch(e){if(seen.size)break;throw e}
+    let res;try{res=await (apple?searchApple(q):searchAlbums(q))}catch(e){if(seen.size)break;throw e}
     for(const a of res?.albums?.items||[]){if(!a||seen.has(a.uri))continue;seen.set(a.uri,{a,...scoreAlbum(x,a,artist,various)})}
     const top=[...seen.values()].sort((p,q)=>q.sc-p.sc)[0];
     if(!force&&top&&top.t>=3&&top.ar>=3)break;
   }
   const ranked=[...seen.values()].sort((p,q)=>q.sc-p.sc);
   const top=ranked[0];
-  if(!force&&top&&top.t>=3&&top.ar>=3){const hit=hitOf(top.a);cache[x.id]=hit;store.set('spAlbums',cache);return hit}
+  if(!force&&top&&top.t>=3&&top.ar>=3){const hit=hitOf(top.a);cache[x.id]=hit;store.set(key,cache);return hit}
   return {pick:true,candidates:ranked.slice(0,8).map(r=>hitOf(r.a))};
 }
 function pickSheet(x,cands,onPick){
-  C.openSheet(`<h4>Which one is it?</h4><p class="sp-note">Spotify doesn’t have an exact match for <b style="color:var(--ink)">${esc(x.title)}</b> by ${esc(x.artist)}. Pick the closest version; Thumbcrate will remember it.</p>
-  ${cands.length?`<ul class="devlist picks">${cands.map((c,i)=>`<li><button data-i="${i}" style="justify-content:flex-start;gap:12px;padding:8px 10px">${c.img?`<img src="${esc(c.img)}" alt="" style="width:48px;height:48px;border-radius:4px;object-fit:cover;flex:none">`:''}<span>${esc(c.name)}<br><small>${esc(c.artist)}${c.year?' · '+esc(c.year):''}${c.type&&c.type!=='album'?' · '+esc(c.type):''}</small></span></button></li>`).join('')}</ul>`:'<p class="sp-note">Spotify didn’t return anything for this record. It may not be on Spotify.</p>'}
-  <div class="row2"><a class="btn ghost" href="${esc(C.spotifyURL(x))}" target="_blank" rel="noopener">Search in Spotify</a><button class="btn ghost" id="spClose">Close</button></div>`);
+  C.openSheet(`<h4>Which one is it?</h4><p class="sp-note">${svcName()} doesn’t have an exact match for <b style="color:var(--ink)">${esc(x.title)}</b> by ${esc(x.artist)}. Pick the closest version; Thumbcrate will remember it.</p>
+  ${cands.length?`<ul class="devlist picks">${cands.map((c,i)=>`<li><button data-i="${i}" style="justify-content:flex-start;gap:12px;padding:8px 10px">${c.img?`<img src="${esc(c.img)}" alt="" style="width:48px;height:48px;border-radius:4px;object-fit:cover;flex:none">`:''}<span>${esc(c.name)}<br><small>${esc(c.artist)}${c.year?' · '+esc(c.year):''}${c.type&&c.type!=='album'?' · '+esc(c.type):''}</small></span></button></li>`).join('')}</ul>`:'<p class="sp-note">${svcName()} didn’t return anything for this record. It may not be there.</p>'}
+  <div class="row2"><a class="btn ghost" href="${esc(C.serviceURL(x))}" target="_blank" rel="noopener">Search in ${svcName()}</a><button class="btn ghost" id="spClose">Close</button></div>`);
   $('#spClose').onclick=C.closeSheet;
-  document.querySelectorAll('.picks button').forEach(b=>b.onclick=()=>{const c=cands[+b.dataset.i];const cache=store.get('spAlbums')||{};cache[x.id]=c;store.set('spAlbums',cache);C.closeSheet();onPick(c)});
+  document.querySelectorAll('.picks button').forEach(b=>b.onclick=()=>{const c=cands[+b.dataset.i],key=albumStore();const cache=store.get(key)||{};cache[x.id]=c;store.set(key,cache);C.closeSheet();onPick(c)});
 }
 
 /* ---------- devices ---------- */
@@ -1376,9 +1365,50 @@ async function playAlbum(x,album,trackUri){
   }
 }
 let lastRecord=null;
+/* ---------- Spotify's own embedded player, for people who haven't connected an account ----------
+   Works for any Spotify user with no developer app. Spotify decides what plays: whole songs when signed in to Spotify in this
+   browser, otherwise short previews. People press Play on the player itself, because starting it from here gives only previews. */
+let embedApi=null,embedSeq=0;
+const loadEmbedApi=()=>embedApi||(embedApi=new Promise((ok,no)=>{
+  window.onSpotifyIframeApiReady=ok;
+  const s=document.createElement('script');s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;
+  s.onerror=()=>{embedApi=null;no(new Error('Couldn’t load Spotify’s player. Check your connection and try again.'))};document.head.appendChild(s);
+}));
+async function embedRecord(x,force){
+  const seq=++embedSeq,apple=C.service()==='apple';C.toast('Finding “'+x.title+'” on '+svcName()+'…');
+  try{
+    const [album,IFrameAPI]=await Promise.all([findAlbum(x,force),apple?null:loadEmbedApi()]);
+    if(seq!==embedSeq||apple!==(C.service()==='apple'))return; // something else was picked meanwhile
+    if(album.pick){pickSheet(x,album.candidates,c=>showEmbed(x,c,IFrameAPI));return}
+    showEmbed(x,album,IFrameAPI);
+  }catch(e){if(seq===embedSeq)C.toast(e.message)}
+}
+// Apple's player doesn't tell the page when it plays, so a tap on it counts as playing the record.
+function showApple(x,album){
+  const f=document.createElement('iframe');
+  const tapped=()=>setTimeout(()=>{if(document.activeElement===f){C.markPlaying(x.id,true);logPlay(x.id)}},0);
+  const slot=C.openDock(x,x.artist+' · Tap play below',()=>window.removeEventListener('blur',tapped));
+  window.addEventListener('blur',tapped);
+  f.title='Apple Music player: '+x.title;f.allow='autoplay *; encrypted-media *; fullscreen *; clipboard-write';
+  f.sandbox='allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation';
+  const u=new URL(album.uri);f.src='https://embed.music.apple.com'+u.pathname;
+  slot.replaceWith(f);
+}
+function showEmbed(x,album,IFrameAPI){
+  if(!IFrameAPI){showApple(x,album);return}
+  let ctl=null,gone=false;
+  const slot=C.openDock(x,x.artist+' · Tap play below',()=>{gone=true;try{ctl?.destroy()}catch(e){}});
+  IFrameAPI.createController(slot,{uri:album.uri,width:'100%',height:224},c=>{
+    ctl=c;if(gone){try{c.destroy()}catch(e){}return}
+    c.addListener('playback_update',e=>{
+      const d=e?.data||{};if(gone||(!d.position&&d.isPaused))return;
+      C.markPlaying(x.id,!d.isPaused);if(!d.isPaused&&d.position>0){logPlay(x.id);$('#dockA').textContent=x.artist}
+    });
+  });
+}
 document.addEventListener('click',async e=>{
   const rm=e.target.closest('[data-rematch]');
-  if(rm){e.preventDefault();if(!useCrate()){openConnect();return}const x=C.byInst(rm.dataset.rematch);if(!x)return;C.toast('Looking up versions…');try{const r=await findAlbum(x,true);pickSheet(x,r.candidates||[],c=>playAlbum(x,c))}catch(err){C.toast(err.message)}return}
+  if(rm){e.preventDefault();const x=C.byInst(rm.dataset.rematch);if(!x)return;if(C.embeds()){embedRecord(x,true);return}if(!useCrate()){openConnect();return}C.toast('Looking up versions…');try{const r=await findAlbum(x,true);pickSheet(x,r.candidates||[],c=>playAlbum(x,c))}catch(err){C.toast(err.message)}return}
   const tr=e.target.closest('.tracks li[data-n]');
   if(tr&&useCrate()){
     if(sdkPlayer)try{sdkPlayer.activateElement()}catch(err){}
@@ -1394,11 +1424,12 @@ document.addEventListener('click',async e=>{
     try{const alb=await findAlbum(x);if(alb.pick)pickSheet(x,alb.candidates,c=>go(c));else go(alb)}catch(err){C.toast(err.message)}
     return;
   }
+  if(tr&&C.embeds()){const x=C.byInst(tr.closest('.tracks').dataset.inst);if(x)embedRecord(x);return} // the player shows its own track list
   const a=e.target.closest('a.spot[data-inst]');
-  if(!a||!useCrate())return; // other services and un-set-up Spotify: the link opens the album in that app
+  if(!a||!(useCrate()||C.embeds()))return; // other services and un-set-up Spotify: the link opens the album in that app
   const x=C.byInst(a.dataset.inst);if(!x)return;
   e.preventDefault();
-  playRecord(x);
+  if(useCrate())playRecord(x);else embedRecord(x);
 },true);
 
 /* ---------- now playing bar ---------- */
@@ -1591,8 +1622,8 @@ async function runDiag(){
   try{const st=await api('/me/player');w('Now: '+(st?.item?(st.is_playing?'playing ':'paused ')+st.item.name+' on '+st.device?.name:'nothing playing'))}catch(e){w('✗ Player: '+e.message+' ('+e.status+')')}
   w('Last play error: '+(store.get('spLastErr')||'none'));
 }
-window.CrateSpotify={open:openConnect,connected,play:x=>playRecord(x)};
-function updateUI(){C.applyService();if(!connected()){state=null;C.markPlaying&&C.markPlaying(null,false)}}
+window.CrateSpotify={open:openConnect,connected,play:x=>playRecord(x),embed:x=>embedRecord(x)};
+function updateUI(){if(connected())C.stopDock();C.applyService();if(!connected()){state=null;C.markPlaying&&C.markPlaying(null,false)}}
 
 handleRedirect().then(()=>{
   if(!store.get('service')&&connected())store.set('service','spotify');

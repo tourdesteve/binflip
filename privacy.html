@@ -44,16 +44,16 @@ li{margin-bottom:6px}
     <li>Recently viewed album covers, kept for up to 6 hours so scrolling is smooth.</li>
     <li>Your settings: the music service you picked, your view, sort and filters.</li>
     <li>Your listening log: which records you played from Thumbcrate and when.</li>
-    <li>If you connect Spotify: your Spotify Client ID, sign-in tokens, the speaker you picked, and which Spotify album matches each of your records.</li>
+    <li>Which Spotify or Apple Music album matches the records you play. If you connect Spotify: also your Client ID, sign-in tokens and the speaker you picked.</li>
   </ul>
   <p>This is stored in your browser’s local storage and never leaves your device except as described below. Your phone and computer each keep their own copy.</p>
 
   <h2>Who Thumbcrate talks to</h2>
   <ul>
     <li><b>Discogs</b>, to read your collection, tracklists, grading, notes and collection value. Requests go straight from your device to Discogs. If you signed in with Discogs, Thumbcrate’s server on Cloudflare signs each one first, so it sees which page is being asked for but not the answer, and it keeps no record. If you use a personal access token, the server isn’t involved. See the <a href="https://support.discogs.com/hc/en-us/articles/360009334513-Privacy-Policy" target="_blank" rel="noopener">Discogs privacy policy</a>.</li>
-    <li><b>Spotify</b>, only if you connect it, to find albums and control playback. Sign-in happens on Spotify’s own page. See the <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener">Spotify privacy policy</a>.</li>
-    <li><b>YouTube</b>, only if you choose to play albums right here. The player is YouTube’s own, in its privacy-enhanced mode, and loads when you tap Play. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google’s privacy policy</a>.</li>
-    <li><b>Your music service</b> (Apple Music, YouTube Music, TIDAL, Deezer or Amazon Music), only when you tap Open. Thumbcrate sends that app the artist and album name to search for.</li>
+    <li><b>Spotify</b>, only if you play with it. Without a connected account, Thumbcrate’s server asks Spotify for the album by name, and Spotify’s own player is shown on the page, where Spotify can use its cookies. If you connect your account, Thumbcrate finds albums and controls playback with it, and sign-in happens on Spotify’s own page. See the <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener">Spotify privacy policy</a>.</li>
+    <li><b>Apple Music</b>, only if you choose it. Your browser asks Apple for the album by name, and Apple’s own player is shown on the page, where Apple can use its cookies. You sign in inside that player, so Thumbcrate never sees your Apple account.</li>
+    <li><b>Your music service</b> (YouTube Music, TIDAL, Deezer or Amazon Music), only when you tap Open. Thumbcrate sends that app the artist and album name to search for.</li>
     <li><b>Cloudflare</b> serves Thumbcrate’s own files, and <b>Google Fonts</b> serves its typefaces. Like any website, they can see your IP address when your browser downloads those files.</li>
   </ul>
 
