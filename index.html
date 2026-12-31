@@ -212,13 +212,16 @@ dt{color:var(--dim)}dd{margin:0}
 .yth>div{flex:1;line-height:1.25}
 .yth b,.yth span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yth b{font-size:14px}.yth span{font-size:13px;color:var(--dim)}
-#dockBox{height:232px;padding:0 8px 8px}
-#dockBox iframe{display:block;width:100%!important;height:224px!important;border:0;border-radius:12px}
+/* the heights each service draws its player for: Apple needs about 450px to show the album, Spotify 352px or its small 152px one */
+body{--ph:352px}
+body.apple{--ph:min(450px,60vh)}
+#dockBox{height:calc(var(--ph) + 8px);padding:0 8px 8px}
+#dockBox iframe{display:block;width:100%!important;height:var(--ph)!important;border:0;border-radius:12px}
 @media(max-width:700px){#dock{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;border-width:1px 0 0;padding-bottom:var(--safeB)}}
-body.hasdock{--dockh:calc(296px + var(--safeB))}
+body.hasdock{--dockh:calc(var(--ph) + 76px + var(--safeB))}
 .hasdock #grid,.hasdock #stats,.hasdock .scrub,.hasdock .panel{padding-bottom:calc(var(--dockh) + 20px)}
 .hasdock .toast{bottom:auto;top:calc(16px + var(--safeT))}
-@media(min-width:701px){body.hasdock{--dockh:320px}}
+@media(max-width:700px),(max-height:700px){body:not(.apple){--ph:152px}}
 @media(prefers-reduced-motion:reduce){.skel{animation:none}.slot.playing .disc{animation:none;transform:translateX(42%)}.logo{animation:none}.disc,.panel,#sheet,#fsheet{transition:none}}
 </style>
 </head>
@@ -321,7 +324,7 @@ body.hasdock{--dockh:calc(296px + var(--safeB))}
 /* save cover images on this device */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* auto-update: reload when a newer version is published */
-const BUILD='1798680009';
+const BUILD='1798680154';
 (()=>{
   try{const u=new URL(location.href);if(u.searchParams.has('v')&&!u.searchParams.has('code')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
   let busy=false;
@@ -367,7 +370,7 @@ const playsHere=()=>inCrate()||embeds();
 const playLabel=()=>playsHere()?'Play':'Open in '+SERVICES[svc()].name;
 function applyService(){
   document.documentElement.style.setProperty('--svc',SERVICES[svc()].color);
-  document.body.classList.toggle('incrate',inCrate());
+  document.body.classList.toggle('incrate',inCrate());document.body.classList.toggle('apple',svc()==='apple');
   if(all.length&&!$('#app').classList.contains('hidden')){$('#np').dataset.i='-';render(view[cur]?.inst)}
 }
 let all=[],view=[],folders={},cur=0,mode=store.get('view')||'shelf',creds=store.get('creds')||{};
@@ -1299,7 +1302,8 @@ async function findAlbum(x,force){
   }
   const ranked=[...seen.values()].sort((p,q)=>q.sc-p.sc);
   const top=ranked[0];
-  if(!force&&top&&top.t>=3&&top.ar>=3){const hit=hitOf(top.a);cache[x.id]=hit;store.set(key,cache);return hit}
+  // Every compilation is by "Various", so on Apple Music only an exact title is safe to pick without asking.
+  if(!force&&top&&top.t>=(apple&&various?5:3)&&top.ar>=3){const hit=hitOf(top.a);cache[x.id]=hit;store.set(key,cache);return hit}
   return {pick:true,candidates:ranked.slice(0,8).map(r=>hitOf(r.a))};
 }
 function pickSheet(x,cands,onPick){
@@ -1398,7 +1402,7 @@ function showEmbed(x,album,IFrameAPI){
   if(!IFrameAPI){showApple(x,album);return}
   let ctl=null,gone=false;
   const slot=C.openDock(x,x.artist+' · Tap play below',()=>{gone=true;try{ctl?.destroy()}catch(e){}});
-  IFrameAPI.createController(slot,{uri:album.uri,width:'100%',height:224},c=>{
+  IFrameAPI.createController(slot,{uri:album.uri,width:'100%',height:innerWidth<=700||innerHeight<=700?152:352},c=>{
     ctl=c;if(gone){try{c.destroy()}catch(e){}return}
     c.addListener('playback_update',e=>{
       const d=e?.data||{};if(gone||(!d.position&&d.isPaused))return;
