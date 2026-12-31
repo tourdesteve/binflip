@@ -9,8 +9,8 @@ let held={token:'',until:0};
 async function appToken(env){
   if(held.token&&Date.now()<held.until)return held.token;
   const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({grant_type:'client_credentials'}),
-    headers:{Authorization:'Basic '+btoa(env.SPOTIFY_CLIENT_ID+':'+env.SPOTIFY_CLIENT_SECRET)}});
-  if(!r.ok)throw new Error('token '+r.status);
+    headers:{Authorization:'Basic '+btoa(env.SPOTIFY_CLIENT_ID.trim()+':'+env.SPOTIFY_CLIENT_SECRET.trim())}});
+  if(!r.ok){const e=await r.json().catch(()=>({}));console.log('Spotify token refused',r.status,e.error);return Promise.reject({refused:r.status+' '+String(e.error||'').slice(0,40)})}
   const j=await r.json();
   held={token:j.access_token,until:Date.now()+(j.expires_in-120)*1000};
   return held.token;
@@ -28,5 +28,8 @@ export async function onRequestGet({request,env}){
     if(!r.ok)return json({message:r.status===429?'Spotify is busy. Try again in a minute.':'Spotify search failed ('+r.status+').'},r.status===429?429:502);
     const items=(await r.json()).albums?.items||[];
     return json({albums:{items:items.filter(Boolean).map(a=>({uri:a.uri,name:a.name,album_type:a.album_type,release_date:a.release_date,external_urls:a.external_urls,images:(a.images||[]).slice(-1),artists:(a.artists||[]).map(z=>({name:z.name}))}))}});
-  }catch(e){return json({message:'Couldn’t reach Spotify. Try again in a moment.'},502)}
+  }catch(e){
+    if(e?.refused)return json({message:'Spotify didn’t accept Thumbcrate’s app details ('+e.refused+').'},502);
+    return json({message:'Couldn’t reach Spotify. Try again in a moment.'},502);
+  }
 }
