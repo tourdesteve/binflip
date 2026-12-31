@@ -60,7 +60,8 @@ async function signed(env,method,url,{token='',secret=''}={},extra={}){
   return u.origin+u.pathname+'?'+q+'&oauth_signature='+pct(btoa(String.fromCharCode(...new Uint8Array(sig))));
 }
 
-export async function onRequest({request:req,env}){
+export async function onRequest({request:req,env:given}){
+  const env={DISCOGS_KEY:(given.DISCOGS_KEY||'').trim(),DISCOGS_SECRET:(given.DISCOGS_SECRET||'').trim()}; // pasted values can carry stray spaces
   const {origin,pathname,searchParams:q}=new URL(req.url),path=pathname.replace(/^\/api\/discogs\/?/,'');
   const ready=!!(env.DISCOGS_KEY&&env.DISCOGS_SECRET),call=req.method+' '+path;
   if(call==='GET callback'){
