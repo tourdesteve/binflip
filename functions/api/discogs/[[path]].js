@@ -133,6 +133,7 @@ export async function onRequest(ctx){
     const session=ready?await unseal(env,SESSION,readCookie(req,SESSION)):null;
     if(path==='status')return json({ready,user:session?.user||null});
     if(!ready)return json({message:'Discogs isn’t set up on this copy of Thumbcrate.'},503);
+    if(path==='sign-login')return json({url:await signed(env,'GET',API+'/oauth/request_token',{oauth_callback:origin+'/api/discogs/callback'})});
     if(path==='sign'){
       const u=new URL(API+'/'+(q.get('p')||'').replace(/^\//,'')),to=u.pathname.slice(1);
       if(u.origin!==API||!ALLOWED.some(a=>a.test(to)))return json({message:'Not found.'},404);
