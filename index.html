@@ -324,7 +324,7 @@ body.hasdock{--dockh:calc(var(--ph) + 76px + var(--safeB))}
 /* save cover images on this device */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* auto-update: reload when a newer version is published */
-const BUILD='1798680862';
+const BUILD='1798680915';
 (()=>{
   try{const u=new URL(location.href);if(u.searchParams.has('v')&&!u.searchParams.has('code')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
   let busy=false;
@@ -1265,7 +1265,8 @@ function scoreAlbum(x,a,artist,various){
   const tn=norm(a.name),xt=norm(x.title),an=norm((a.artists||[]).map(z=>z.name).join(' ')),xa=norm(artist);
   let t=0,ar=0;
   if(tn===xt)t=5;else if(tn&&xt&&(tn.startsWith(xt)||xt.startsWith(tn)))t=3;else{const o=overlap(x.title,a.name);t=o>=.6?3:o>=.3?1:0}
-  if(various||(an&&xa&&(an.includes(xa)||xa.includes(an))))ar=4;else{const o=overlap(artist,(a.artists||[]).map(z=>z.name).join(' '));ar=o>=.5?3:0}
+  if(various)ar=an.includes('various')?4:1; // compilations: a same-named album by one artist is a different record
+  else if(an&&xa&&(an.includes(xa)||xa.includes(an)))ar=4;else{const o=overlap(artist,(a.artists||[]).map(z=>z.name).join(' '));ar=o>=.5?3:0}
   let sc=t+ar+(a.album_type==='album'?1:0)+(x.year&&a.release_date?.startsWith(String(x.year))?1:0);
   return {sc,t,ar};
 }
@@ -1302,8 +1303,7 @@ async function findAlbum(x,force){
   }
   const ranked=[...seen.values()].sort((p,q)=>q.sc-p.sc);
   const top=ranked[0];
-  // Every compilation is by "Various", so on Apple Music only an exact title is safe to pick without asking.
-  if(!force&&top&&top.t>=(apple&&various?5:3)&&top.ar>=3){const hit=hitOf(top.a);cache[x.id]=hit;store.set(key,cache);return hit}
+  if(!force&&top&&top.t>=3&&top.ar>=3){const hit=hitOf(top.a);cache[x.id]=hit;store.set(key,cache);return hit}
   return {pick:true,candidates:ranked.slice(0,8).map(r=>hitOf(r.a))};
 }
 function pickSheet(x,cands,onPick){
