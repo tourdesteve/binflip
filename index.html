@@ -36,9 +36,6 @@ h1{font:800 44px/1.05 'Bricolage Grotesque',system-ui,sans-serif;margin:0 0 6px;
 .field input:focus,select:focus,button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .btn{height:50px;border-radius:12px;border:0;background:var(--hot);color:#fff;font-weight:700;width:100%;font-size:16px}
 .dgo{display:grid;place-items:center;text-decoration:none}
-.or{display:flex;align-items:center;gap:12px;margin:18px 0 4px;font-size:13px;color:var(--dim)}
-.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
-#oauthBox:not(.hidden)~#go{background:var(--panel);border:1px solid var(--line);color:var(--ink)}
 .linkbtn{display:block;width:100%;min-height:44px;background:none;border:0;padding:8px 0;text-decoration:underline;color:var(--dim)}
 .mvcode{display:block;width:100%;height:96px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:12px 14px;font:16px/1.4 ui-monospace,Menlo,monospace;resize:none;word-break:break-all;margin-bottom:12px}
 .btn.ghost{background:var(--panel);border:1px solid var(--line);color:var(--ink)}
@@ -233,17 +230,16 @@ body.hasyt{--dock:calc(64px + max(200px,56.25vw) + var(--safeB))}
     <h1>Thumbcrate</h1>
     <p class="sub">Thumb through your Discogs collection like a crate of records.</p>
     <div id="oauthBox" class="hidden">
-      <a class="btn dgo" href="/api/discogs/login">Sign in with Discogs</a>
+      <button class="btn" type="button" data-dgo>Sign in with Discogs</button>
       <p class="hint">You approve it on Discogs’ own page. Thumbcrate never sees your password, and only reads your collection.</p>
-      <p class="or"><span>or just look, no sign-in</span></p>
     </div>
-    <label class="field"><span>Discogs username</span><input id="user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="e.g. vinyljunkie"></label>
-    <button class="btn" type="submit" id="go">Start flipping</button>
     <div id="progress" class="hidden"><i></i></div>
     <p id="err" role="status"></p>
-    <p class="hint" id="loginHint">Works with any public Discogs collection.</p>
-    <details class="howto" id="tokBox"><summary>Use a personal access token instead</summary>
-    <label class="field"><span>Personal access token</span><input id="token" type="password" autocomplete="off"></label><ol class="steps">
+    <details class="howto" id="tokBox"><summary>Use a personal access token</summary>
+    <label class="field"><span>Personal access token</span><input id="token" type="password" autocomplete="off"></label>
+    <label class="field"><span>Discogs username (only to see someone else’s public collection)</span><input id="user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Optional"></label>
+    <button class="btn" type="submit" id="go">Start flipping</button>
+    <ol class="steps">
       <li>Sign in at <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">discogs.com/settings/developers</a>.</li>
       <li>Click <b>Generate new token</b>.</li>
       <li>Copy the long code it shows and paste it here.</li>
@@ -325,7 +321,7 @@ body.hasyt{--dock:calc(64px + max(200px,56.25vw) + var(--safeB))}
 /* save cover images on this device */
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 /* auto-update: reload when a newer version is published */
-const BUILD='1798679238';
+const BUILD='1798679491';
 (()=>{
   try{const u=new URL(location.href);if(u.searchParams.has('v')&&!u.searchParams.has('code')){u.searchParams.delete('v');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
   let busy=false;
@@ -334,7 +330,7 @@ const BUILD='1798679238';
     try{
       const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
       const m=t.match(/const BUILD=["']([^"']+)/);
-      if(m&&+m[1]>+BUILD&&!new URLSearchParams(location.search).has('code'))location.replace(location.pathname+'?v='+m[1]);
+      if(m&&+m[1]>+BUILD&&!window.__signingIn&&!new URLSearchParams(location.search).has('code'))location.replace(location.pathname+'?v='+m[1]);
     }catch(e){}
     busy=false;
   };
@@ -376,29 +372,51 @@ let all=[],view=[],folders={},cur=0,mode=store.get('view')||'shelf',creds=store.
 window.Crate={applyService:()=>applyService(),service:()=>svc(),firstRun:()=>firstRun(),markPlaying:(id,on)=>markPlaying(id,on),byId:id=>all.find(x=>x.id===id),byInst:i=>all.find(x=>String(x.inst)===String(i)),get current(){return view[cur]},toast:m=>toast(m),esc,store,$,spotifyURL,openSheet:h=>{$('#panel').innerHTML='<div class="grab"></div>'+h;$('#sheet').classList.add('open');$('#sheet').setAttribute('aria-hidden','false')},closeSheet:()=>closeDetail()};
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
 
-/* Discogs answers only requests that carry credentials. A personal access token goes straight to Discogs from here.
-   Without one, requests go through Thumbcrate's own server part (functions/api/discogs), which adds them.
+/* Discogs answers only requests that carry a sign-in. A personal access token goes straight to Discogs from here.
+   After "Sign in with Discogs", Thumbcrate's server part (functions/api/discogs) signs each request and this browser sends it.
    That part runs only on Cloudflare, so the old github.io address still needs a token. */
 const SRV='/api/discogs/';
-let server={ready:false,user:null};
+let server={ready:false,signedIn:false};
 const serverAsked=(async()=>{
-  try{const r=await fetch(SRV+'status',{cache:'no-store'});const j=await r.json();if(r.ok)server={ready:!!j.ready,user:j.user||null}}catch(e){}
+  try{const r=await fetch(SRV+'status',{cache:'no-store'});const j=await r.json();if(r.ok)server={ready:!!j.ready,signedIn:!!j.signedIn}}catch(e){}
   $('#oauthBox').classList.toggle('hidden',!server.ready);
   $('#tokBox').open=!server.ready;
-  $('#loginHint').textContent=server.ready?'Works with any public Discogs collection. Sign in to open a private one, or to see your grading, notes and collection value.':'This address needs a Discogs personal access token.';
 })();
-const signedIn=()=>!!server.user&&server.user.toLowerCase()===String(creds.user||'').toLowerCase();
+const signedIn=()=>server.signedIn&&!!creds.oauth;
 const owner=()=>!!creds.token||signedIn();
+const NEEDS=()=>server.ready?'Discogs now needs a sign-in to show collections. Tap “Sign in with Discogs”.':'Discogs now needs a sign-in for everything. Add your personal access token to continue.';
+const srv=async(path,body)=>{
+  const r=await fetch(SRV+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(r.status===401)server.signedIn=false;throw new Error(r.status===401?NEEDS():j.message||'Couldn’t reach Thumbcrate’s server. Try again in a moment.')}
+  return j;
+};
+async function startSignIn(){
+  document.querySelectorAll('[data-dgo]').forEach(b=>b.disabled=true);
+  try{
+    const r=await fetch((await srv('sign-login')).url),p=new URLSearchParams(r.ok?await r.text():''),token=p.get('oauth_token'),secret=p.get('oauth_token_secret');
+    if(!token||!secret)throw 0;
+    store.set('dgPending',{token,secret});
+    location.href='https://www.discogs.com/oauth/authorize?oauth_token='+encodeURIComponent(token);
+  }catch(e){toast('Couldn’t start the Discogs sign-in. Try again in a moment.')}
+  setTimeout(()=>document.querySelectorAll('[data-dgo]').forEach(b=>b.disabled=false),3000);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-dgo]'))startSignIn()});
+async function finishSignIn(token,verifier){
+  const p=store.get('dgPending');store.del('dgPending');
+  if(!p||p.token!==token)throw new Error('That sign-in didn’t start in this browser. Try again.');
+  const r=await fetch((await srv('sign-access',{...p,verifier})).url,{method:'POST'});
+  const q=new URLSearchParams(r.ok?await r.text():''),access={token:q.get('oauth_token'),secret:q.get('oauth_token_secret')};
+  if(!access.token||!access.secret)throw new Error('Discogs sign-in didn’t work. Please try again.');
+  await srv('session',access);server.signedIn=true;
+}
 async function api(path,attempt=0){
-  if(!creds.token){
-    await serverAsked;
-    if(!server.ready)throw new Error('Discogs now needs a sign-in for everything. Add your personal access token to continue.');
-  }
-  const url=creds.token?API+path+(path.includes('?')?'&':'?')+'token='+encodeURIComponent(creds.token):SRV+'r'+path;
+  if(!creds.token){await serverAsked;if(!server.signedIn)throw new Error(NEEDS())}
+  const url=creds.token?API+path+(path.includes('?')?'&':'?')+'token='+encodeURIComponent(creds.token):(await srv('sign?p='+encodeURIComponent(path))).url;
   let r;
   try{r=await fetch(url)}catch(e){throw new Error(creds.token?'Discogs didn’t accept that token. Copy it again from Discogs → Settings → Developers (or clear it and use another way to sign in).':'Couldn’t reach Discogs. Check your connection and try again.')}
   if(r.status===429&&attempt<4){toast('Discogs asked us to slow down, waiting…');await sleep(20000*(attempt+1));return api(path,attempt+1)}
-  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error(r.status===401||r.status===403?creds.token||signedIn()?'Discogs didn’t allow that. Sign in again and retry.':'That collection is private. If it’s yours, sign in with Discogs to open it.':r.status===404?'Couldn’t find that username on Discogs.':(m||'Discogs returned an error ('+r.status+').'))}
+  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error(r.status===401||r.status===403?'Discogs didn’t allow that. The collection may be private, or you may need to sign in again.':r.status===404?'Couldn’t find that username on Discogs.':(m||'Discogs returned an error ('+r.status+').'))}
   return r.json();
 }
 
@@ -436,8 +454,8 @@ async function load(force,silent){
   const fresh=!all.length;
   $('#go').disabled=true;prog.classList.remove('hidden');bar.style.width='4%';
   try{
-    if(!creds.user&&creds.token){const me=await api('/oauth/identity');creds.user=me.username;store.set('creds',creds)}
-    if(!creds.user)throw new Error('Enter your Discogs username.');
+    if(!creds.user&&(creds.token||server.signedIn)){const me=await api('/oauth/identity');creds.user=me.username;if(!creds.token)creds.oauth=1;store.set('creds',creds)}
+    if(!creds.user)throw new Error(NEEDS());
     const u=encodeURIComponent(creds.user);
     if(fresh){$('#login').classList.add('hidden');$('#app').classList.remove('hidden');setMode(mode,true);skeleton()}
     setLoadBar(.03,silent?null:'Loading…');
@@ -790,7 +808,7 @@ function openSettings(){
   const spOn=S&&S.connected();
   window.Crate.openSheet(`<h4>Settings</h4>
   <div class="sect"><h5>Discogs</h5><p class="sp-note">${owner()?'Signed in as':'Looking at'} <b style="color:var(--ink)">${esc(creds.user||'')}</b> · ${all.length} records · ${loading?'loading now':'updated '+esc(ago(c.at))}.${creds.token?' Using your access token.':''}</p>
-  ${server.ready&&!owner()?'<a class="btn dgo" style="margin:12px 0" href="/api/discogs/login">Sign in with Discogs</a><p class="sp-note" style="margin-bottom:12px">Shows your grading, notes and collection value. You approve it on Discogs’ own page.</p>':''}
+  ${server.ready&&!owner()?'<button class="btn" data-dgo style="margin:12px 0">Sign in with Discogs</button><p class="sp-note" style="margin-bottom:12px">Discogs needs this to load or refresh your collection. You approve it on Discogs’ own page.</p>':''}
   <details class="howto" style="margin:0 0 12px" ${server.ready||creds.token?'':'open'}><summary>${creds.token?'Replace your access token':'Use a personal access token'}</summary>
   <label class="field" style="margin-top:8px"><span>Personal access token</span><input id="sTok" type="password" autocomplete="off" placeholder="From Discogs → Settings → Developers"></label>
   <ol class="steps"><li>Sign in at <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">discogs.com/settings/developers</a>.</li><li>Click <b>Generate new token</b>.</li><li>Copy the long code it shows and paste it above.</li></ol>
@@ -807,8 +825,7 @@ function openSettings(){
   $('#sFull').onclick=()=>{closeDetail();load(true)};
   $('#sTokSave').onclick=async()=>{
     const t=$('#sTok').value.trim();if(!t){toast('Paste your token first');return}
-    const old=creds.token;creds.token=t;
-    try{const me=await api('/oauth/identity');if(me.username.toLowerCase()!==String(creds.user).toLowerCase()){creds.token=old;toast('That token belongs to '+me.username);return}}
+    const old=creds.token;creds.token=t;    try{const me=await api('/oauth/identity');if(me.username.toLowerCase()!==String(creds.user).toLowerCase()){creds.token=old;toast('That token belongs to '+me.username);return}}
     catch(e){creds.token=old;toast('Discogs didn’t accept that token');return}
     store.set('creds',creds);valueMem=null;closeDetail();toast('Token saved. Reloading to fetch grading and notes…');load(true,true);
   };
@@ -898,7 +915,7 @@ $('#shuffle').onclick=()=>{
 };
 $('#refresh').onclick=()=>quickSync(false);
 function signOut(){
-  if(server.user){server.user=null;fetch(SRV+'logout',{method:'POST'}).catch(()=>{})}
+  if(server.signedIn){server.signedIn=false;fetch(SRV+'logout',{method:'POST'}).catch(()=>{})}
   valueMem=null;stopHere();
   store.del('cache');store.del('creds');store.del('pos');creds={};all=[];$('#app').classList.add('hidden');$('#login').classList.remove('hidden');$('#user').value='';$('#token').value=''}
 $('#loginForm').addEventListener('submit',e=>{e.preventDefault();creds={user:$('#user').value.trim(),token:$('#token').value.trim()};store.set('creds',creds);load(true)});
@@ -986,8 +1003,8 @@ async function takeMove(d){
     done.then(()=>{if(all.length&&JSON.stringify(store.get('filters'))===early&&early!==JSON.stringify(d.filters)){store.set('filters',d.filters);boot(view[cur]?.inst)}});
   }else if(all.length)apply(view[cur]?.inst);
   applyService();
-  if($('#app').classList.contains('hidden')){toast(n?recs(n)+' added':'Settings added');if(signIn&&d.tok)$('#err').textContent+=' Your listening log is safe here. If your collection is private, sign in above.';return}
-  const todo=[signIn&&d.tok?server.ready?'Sign in with Discogs in Settings to see grading, notes and value.':'Add your Discogs token again in Settings to see grading, notes and value.':'',d.sp&&!window.CrateSpotify?.connected()?`Connect Spotify again in Settings. First add <b style="color:var(--ink);word-break:break-all">${esc(location.origin+location.pathname)}</b> to the Redirect URIs of your app at developer.spotify.com.`:''].filter(Boolean);
+  if($('#app').classList.contains('hidden')){toast(n?recs(n)+' added':'Settings added');if(signIn&&d.tok)$('#err').textContent+=' Your listening log is safe here. Sign in above to finish.';return}
+  const todo=[signIn&&d.tok?server.ready?'Sign in with Discogs in Settings.':'Add your Discogs token again in Settings to see grading, notes and value.':'',d.sp&&!window.CrateSpotify?.connected()?`Connect Spotify again in Settings. First add <b style="color:var(--ink);word-break:break-all">${esc(location.origin+location.pathname)}</b> to the Redirect URIs of your app at developer.spotify.com.`:''].filter(Boolean);
   window.Crate.openSheet(`<h4>Your data is here</h4><p class="sp-note">${n?recs(n)+' added to your listening log.':d.plays.length?'Your listening log was already here, so nothing was added twice.':'Your settings are here.'}</p>
   ${todo.length?`<p class="sp-note">To finish:</p><ol class="steps">${todo.map(x=>`<li>${x}</li>`).join('')}</ol>`:''}
   ${todo.length?'<button class="btn" id="mvSet" style="margin-bottom:10px">Open Settings</button>':''}<button class="btn ghost" id="mvDone">Done</button>`);
@@ -1019,18 +1036,26 @@ if(creds.user||creds.token){
 }
 // Back from Discogs' sign-in page.
 (async()=>{
-  const back=new URLSearchParams(location.search).get('discogs');
-  if(back)history.replaceState(null,'',location.pathname+location.hash);
+  const q=new URLSearchParams(location.search),back=q.get('discogs')==='back';
+  if(back){window.__signingIn=1;history.replaceState(null,'',location.pathname+location.hash)}
   await serverAsked;
-  if(back==='ok'&&server.user){
-    const same=signedIn();
-    if(!same){store.del('cache');store.del('pos');all=[]}
-    creds={user:server.user,token:''};store.set('creds',creds);$('#user').value=creds.user;valueMem=null;
-    while(loading)await sleep(200);
+  if(!back){
+    if(server.signedIn&&!creds.user&&!creds.token&&!oldHome())load(true); // still signed in, but this browser's saved data was cleared
+    else if(server.ready&&creds.user&&!owner())toast('Sign in with Discogs in Settings to refresh your collection');
+    else if(owner()&&mode==='stats'&&all.length)render(view[cur]?.inst);
+    return;
+  }
+  try{
+    if(!q.get('oauth_verifier')){store.del('dgPending');throw new Error('Discogs sign-in cancelled')}
+    while(loading)await sleep(100);
+    $('#err').textContent='Finishing sign-in…';
+    await finishSignIn(q.get('oauth_token'),q.get('oauth_verifier'));
+    const was=creds.user;creds={user:'',token:'',oauth:1};valueMem=null;
+    const me=await api('/oauth/identity');creds.user=me.username;store.set('creds',creds);
+    if(String(was||'').toLowerCase()!==me.username.toLowerCase()){store.del('cache');store.del('pos');all=[]}
     await load(true);if(all.length)toast('Signed in as '+creds.user);
-  }else if(back==='cancelled')toast('Discogs sign-in cancelled');
-  else if(back)toast('Discogs sign-in didn’t work. Please try again.');
-  else if(owner()&&mode==='stats'&&all.length)render(view[cur]?.inst);
+  }catch(e){creds=store.get('creds')||{};$('#err').textContent='';if(all.length)toast(e.message);else $('#err').textContent=e.message}
+  window.__signingIn=0;
 })();
 // At the old address: offer the move if there is something to bring, otherwise go straight to the new one.
 if(!checkMove()&&oldHome()){if(creds.user||creds.token||getPlays().length)openMoveOut();else location.replace(MOVE_TO)}
