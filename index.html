@@ -83,15 +83,16 @@ select{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);ba
 
 /* shelf (cover flow) */
 #shelf{position:relative;z-index:1}
-.flow{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:30px calc(50vw - var(--cw)/2) 20px;--cw:min(68vw,340px);scrollbar-width:none;perspective:1200px;align-items:center;min-height:calc(var(--cw) + 90px)}
-.flow::-webkit-scrollbar{display:none}
-.slot{flex:none;width:var(--cw);aspect-ratio:1;scroll-snap-align:center;position:relative;transform-style:preserve-3d;will-change:transform}
+.flow{position:relative;overflow:hidden;--cw:min(68vw,340px);height:calc(var(--cw) + 90px);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* each slot is its own flat 3D scene, so records stack by z-index alone and never cut through each other */
+.slot{position:absolute;left:calc(50% - var(--cw)/2);top:calc(50% - var(--cw)/2 + 5px);width:var(--cw);height:var(--cw);perspective:1200px;pointer-events:none}
+.lean{position:absolute;inset:0;pointer-events:auto;will-change:transform}
+.pull{position:absolute;top:3%;left:3%;width:94%;height:94%;z-index:1}
 .sleeve{position:absolute;inset:0;border-radius:4px;overflow:hidden;background:#222;box-shadow:0 18px 40px #000a;z-index:2}
-.sleeve img{width:100%;height:100%;object-fit:cover;display:block}
-.disc{position:absolute;top:3%;left:3%;width:94%;height:94%;border-radius:50%;background:repeating-radial-gradient(circle,#0b0b0c 0 1.5px,#19191b 1.5px 3px);z-index:1;transition:transform .5s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 30px #0009}
+.sleeve img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
+.disc{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#0b0b0c 0 1.5px,#19191b 1.5px 3px);box-shadow:0 10px 30px #0009}
 .disc::after{content:"";position:absolute;inset:33%;border-radius:50%;background:var(--lbl,var(--hot)) center/cover;box-shadow:0 0 0 2px #0006}
 .disc::before{content:"";position:absolute;inset:48.5%;border-radius:50%;background:#000;z-index:1}
-.slot.on .disc{transform:translateX(42%) rotate(40deg)}
 .nowplaying{position:relative;z-index:1;text-align:center;padding:0 20px;min-height:110px}
 .nowplaying .t{font:800 clamp(22px,5vw,32px)/1.1 'Bricolage Grotesque',system-ui,sans-serif;margin:0;text-wrap:balance}
 .nowplaying .a{font:500 18px/1.3 'Bricolage Grotesque',system-ui,sans-serif;color:var(--ink);opacity:.8;margin:4px 0 6px}
@@ -167,7 +168,7 @@ dt{color:var(--dim)}dd{margin:0}
 .tracks li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .slot.playing .disc{animation:spinout 1.8s linear infinite}
 .slot.playing.paused .disc{animation-play-state:paused}
-@keyframes spinout{from{transform:translateX(42%) rotate(0)}to{transform:translateX(42%) rotate(360deg)}}
+@keyframes spinout{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 .tile.playing .cv{outline:2px solid #1db954;outline-offset:3px}
 .tile.playing .t{color:#1ed760}
 .tile.playing .t::before{content:"";display:inline-block;width:12px;height:11px;margin-right:6px;background:linear-gradient(#1ed760,#1ed760) 0 100%/3px 60% no-repeat,linear-gradient(#1ed760,#1ed760) 4.5px 100%/3px 100% no-repeat,linear-gradient(#1ed760,#1ed760) 9px 100%/3px 40% no-repeat}
@@ -222,7 +223,7 @@ body.hasdock{--dockh:calc(var(--ph) + 76px + var(--safeB))}
 .hasdock #grid,.hasdock #stats,.hasdock .scrub,.hasdock .panel{padding-bottom:calc(var(--dockh) + 20px)}
 .hasdock .toast{bottom:auto;top:calc(16px + var(--safeT))}
 @media(max-width:700px),(max-height:700px){body:not(.apple){--ph:152px}}
-@media(prefers-reduced-motion:reduce){.skel{animation:none}.slot.playing .disc{animation:none;transform:translateX(42%)}.logo{animation:none}.disc,.panel,#sheet,#fsheet{transition:none}}
+@media(prefers-reduced-motion:reduce){.skel{animation:none}.slot.playing .disc{animation:none}.logo{animation:none}.panel,#sheet,#fsheet{transition:none}}
 </style>
 </head>
 <body>
@@ -489,10 +490,11 @@ async function load(force,silent){
 }
 function skeleton(){
   const sk='<div class="skel" style="width:100%;height:100%"></div>';
-  $('#flow').innerHTML=[0,1,2].map(()=>`<div class="slot"><div class="sleeve">${sk}</div></div>`).join('');
+  clearShelf();
+  $('#flow').innerHTML=[-1,0,1].map(()=>`<div class="slot"><div class="lean"><div class="sleeve">${sk}</div></div></div>`).join('');
+  measure();[...$('#flow').children].forEach((el,k)=>place(el,k-1));
   $('#np').innerHTML='<p class="t"><span class="skel sline" style="width:55%"></span></p><p class="a"><span class="skel sline" style="width:35%"></span></p>';
   $('#grid').innerHTML=Array.from({length:12},()=>`<div class="tile"><div class="cv">${sk}</div><div class="t"><span class="skel sline" style="width:80%"></span></div><div class="a"><span class="skel sline" style="width:50%"></span></div></div>`).join('');
-  requestAnimationFrame(()=>{const f=$('#flow');const m=f.children[1];if(m)f.scrollLeft=m.offsetLeft-(f.clientWidth-m.offsetWidth)/2});
 }
 
 /* Discogs asks apps not to show data more than 6 hours older than discogs.com,
@@ -594,14 +596,20 @@ function render(keepId){
 }
 
 /* ---- shelf ---- */
-const WINDOW=400;let base=0;
+// The shelf draws itself from one number: pos, the place in the collection (12.5 is halfway between
+// records 12 and 13). Fingers, wheel, buttons and the glide all just move pos. Only records near it exist.
+const slots=new Map();let pos=0,cw=0,flowW=0;
+const GAP=.72,GLIDE=450; // centre-to-centre distance in cover widths; how long a flick coasts, in ms
+function clearShelf(){stopGlide();slots.clear();$('#flow').innerHTML=''}
+function measure(){const f=$('#flow');flowW=f.clientWidth;cw=f.firstElementChild?.offsetWidth||0}
 function renderShelf(keepId){
-  const flow=$('#flow');
-  if(!view.length){flow.innerHTML='';$('#np').innerHTML='<p class="empty">No records match.</p>';$('#scrub').max=0;return}
-  let idx=keepId!=null?Math.max(0,view.findIndex(x=>x.inst===keepId)):0;
-  buildWindow(idx);
+  clearShelf();
+  if(!view.length){$('#np').innerHTML='<p class="empty">No records match.</p>';delete $('#np').dataset.i;$('#scrub').max=0;return}
+  const idx=keepId!=null?Math.max(0,view.findIndex(x=>x.inst===keepId)):0;
   $('#scrub').max=view.length-1;
   $('#scrubA').textContent=label(view[0]);$('#scrubB').textContent=label(view[view.length-1]);
+  delete $('#np').dataset.i;
+  pos=idx;addSlot(idx);measure();draw();
 }
 function label(x){const s=$('#sort').value;return s.startsWith('year')?(x.year||'—'):s==='added'?x.added.slice(0,10):s==='title'?x.title.slice(0,14):x.artist.slice(0,14)}
 let playingId=null,playingOn=false;
@@ -609,67 +617,140 @@ function markPlaying(id,on){
   playingId=id;playingOn=!!on;
   document.querySelectorAll('.slot,.tile').forEach(el=>{const x=view[+el.dataset.i];const hit=!!(id&&x&&x.id===id);el.classList.toggle('playing',hit);el.classList.toggle('paused',hit&&!on)});
 }
-function buildWindow(idx){
-  const flow=$('#flow');
-  base=Math.max(0,Math.min(idx-WINDOW/2,view.length-WINDOW));if(view.length<=WINDOW)base=0;
-  const slice=view.slice(base,base+WINDOW);
-  flow.innerHTML=slice.map((x,i)=>`<div class="slot" data-i="${base+i}"><div class="disc"></div><div class="sleeve">${coverHTML(x,true)}</div></div>`).join('');
-  [...flow.children].forEach(el=>{const x=view[+el.dataset.i];if(x.thumb)el.querySelector('.disc').style.setProperty('--lbl',`url("${x.thumb.replace(/"/g,'%22')}")`)});
-  markPlaying(playingId,playingOn);
-  requestAnimationFrame(()=>{goTo(idx,false);tilt()});
+function addSlot(i){
+  const x=view[i],el=document.createElement('div');el.className='slot';el.dataset.i=i;
+  el.innerHTML=`<div class="lean"><div class="pull"><div class="disc"></div></div><div class="sleeve">${coverHTML(x,true).replace('loading="lazy"','draggable="false"')}</div></div>`;
+  if(x.thumb)el.querySelector('.disc').style.setProperty('--lbl',`url("${x.thumb.replace(/"/g,'%22')}")`);
+  if(playingId&&x.id===playingId){el.classList.add('playing');if(!playingOn)el.classList.add('paused')}
+  $('#flow').appendChild(el);slots.set(i,el);return el;
+}
+// d is how many records away from the centre this one is
+function place(el,d){
+  const ad=Math.min(Math.abs(d),3),sg=Math.sign(d);
+  el.firstElementChild.style.transform=`translateX(${(d-sg*ad*(1-GAP))*cw}px) translateZ(${-ad*120}px) rotateY(${-sg*Math.min(ad,1)*55}deg)`;
+  el.style.zIndex=1000-Math.round(Math.abs(d)*20);
+  // The record is only out of its sleeve near the centre, and fully back in before the next cover comes to the front.
+  const pull=el.querySelector('.pull');if(!pull)return;
+  const t=Math.max(0,1-Math.abs(d)/.45),out=t*t*(3-2*t);
+  pull.style.transform=`translateX(${out*42}%) rotate(${out*40}deg)`;
+}
+function draw(){
+  if(!cw||!view.length)return;
+  const near=Math.ceil(flowW/cw)+7,last=view.length-1,c=Math.max(0,Math.min(last,Math.round(pos)));
+  for(const [i,el] of slots)if(Math.abs(i-c)>near+2){el.remove();slots.delete(i)}
+  for(let i=Math.max(0,c-near);i<=Math.min(last,c+near);i++)place(slots.get(i)||addSlot(i),i-pos);
+  setCur(c);
+}
+
+/* glide: a flick coasts, slows down gently and comes to rest on a record */
+let glideRaf=0,gliding=false;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function stopGlide(){cancelAnimationFrame(glideRaf);gliding=false}
+// v is in records per ms
+function glideTo(target,v=0){
+  stopGlide();
+  let r=pos-target; // what's left to travel
+  if(Math.abs(r)<.001&&Math.abs(v)<.0002){pos=target;draw();return}
+  const tau=v?-r/v:0;
+  let coast=tau>=80&&tau<=900,w=coast?2/tau:1/130;
+  if(!coast)v=Math.max(-.4*Math.E*w,Math.min(.4*Math.E*w,v)); // no wild overshoot at the ends
+  let prev=performance.now();gliding=true;
+  const step=now=>{
+    let dt=Math.max(0,Math.min(now-prev,64));prev=now;
+    if(coast){
+      r*=Math.exp(-dt/tau);v=-r/tau;
+      if(Math.abs(r)<.35)coast=false; // the last bit eases onto the record
+    }else{
+      const k=v+w*r,e=Math.exp(-w*dt);
+      r=(r+k*dt)*e;v=(v-w*k*dt)*e;
+    }
+    if(!coast&&Math.abs(r)<.001&&Math.abs(v)<.0002){gliding=false;pos=target;draw();return}
+    pos=target+r;draw();glideRaf=requestAnimationFrame(step);
+  };
+  glideRaf=requestAnimationFrame(step);
+}
+function settle(v=0){
+  const last=view.length-1;if(last<0)return;
+  let t=Math.round(pos+v*GLIDE);
+  if(Math.abs(v*cw)>.25&&(t-pos)*v<=0)t=v>0?Math.floor(pos)+1:Math.ceil(pos)-1; // a small flick still turns one record
+  glideTo(Math.max(0,Math.min(last,t)),v);
 }
 function goTo(i,smooth=true){
-  i=Math.max(0,Math.min(view.length-1,i));
-  if(i<base||i>=base+WINDOW){buildWindow(i);return}
-  const el=$('#flow').children[i-base];if(!el)return;
-  const flow=$('#flow');
-  flow.scrollTo({left:el.offsetLeft-(flow.clientWidth-el.offsetWidth)/2,behavior:smooth?'smooth':'auto'});
-  if(!smooth)setCur(i);
+  i=Math.max(0,Math.min(view.length-1,i));if(!view[i])return;
+  aim=i;
+  if(smooth&&!calm.matches)glideTo(i);else{stopGlide();pos=i;draw()}
 }
+// Next and previous count from where the shelf is already heading, so quick taps add up.
+let aim=0;const nudge=n=>goTo((gliding?aim:cur)+n);
+let restT;
 function setCur(i){
   if(cur===i&&$('#np').dataset.i==i)return;
   cur=i;const x=view[i];if(!x)return;
   $('#np').dataset.i=i;
   $('#np').innerHTML=`<p class="t">${esc(x.title)}</p><p class="a">${esc(x.artist)}</p><p class="m">${esc([x.year||'',x.formatText,x.labels[0]?.name].filter(Boolean).join(' · '))}</p>`;
   $('#scrub').value=i;
-  $('#backdrop').style.backgroundImage=x.thumb?`url("${x.thumb.replace(/"/g,'%22')}")`:'none';
-  document.querySelectorAll('.slot.on').forEach(e=>e.classList.remove('on'));
-  const el=$('#flow').children[i-base];if(el)el.classList.add('on');
-  store.set('pos',x.inst);
+  // The blurred background and saved place are slow to update, so they wait until the shelf stops flying past.
+  clearTimeout(restT);restT=setTimeout(()=>{
+    $('#backdrop').style.backgroundImage=x.thumb?`url("${x.thumb.replace(/"/g,'%22')}")`:'none';
+    store.set('pos',x.inst);
+  },120);
   const pc=$('#playCur');pc.href=serviceURL(x);pc.innerHTML=svcIcon()+(playsHere()?'Play':'Open');pc.setAttribute('aria-label',playsHere()?'Play '+x.title:'Open '+x.title+' in '+SERVICES[svc()].name);pc.dataset.inst=x.inst;
 }
-let raf=0;
-function tilt(){
-  const flow=$('#flow');const mid=flow.scrollLeft+flow.clientWidth/2;
-  let best=0,bd=1e9;
-  const kids=flow.children;
-  const w=kids[0]?.offsetWidth||300;
-  const first=Math.max(0,Math.floor((flow.scrollLeft-w*2)/w)),last=Math.min(kids.length,first+Math.ceil(flow.clientWidth/w)+6);
-  for(let k=0;k<kids.length;k++){
-    const el=kids[k];
-    if(k<first-2||k>last+2){if(el._t){el.style.transform='';el._t=0}continue}
-    const c=el.offsetLeft+el.offsetWidth/2,d=(c-mid)/w;
-    if(Math.abs(d)<bd){bd=Math.abs(d);best=k}
-    const ad=Math.min(Math.abs(d),3),sg=Math.sign(d);
-    el.style.transform=`translateX(${-sg*ad*w*0.28}px) translateZ(${-ad*120}px) rotateY(${-sg*Math.min(ad,1)*55}deg)`;
-    el.style.zIndex=100-Math.round(ad*10);el._t=1;
-  }
-  setCur(base+best);
-  if(best<20&&base>0)edge(base+best);
-  else if(best>kids.length-20&&base+WINDOW<view.length)edge(base+best);
+{
+  const flow=$('#flow');let id=null,x0=0,y0=0,p0=0,drag=false,quiet=false,trail=[];
+  const perPx=()=>1/(cw*GAP);
+  flow.addEventListener('pointerdown',e=>{
+    quiet=false;
+    if(e.pointerType==='mouse'&&e.button||id!==null||!cw||!view.length)return;
+    quiet=gliding&&Math.abs(pos-Math.round(pos))>.02; // touching a moving shelf stops it, and doesn't open anything
+    stopGlide();clearTimeout(wheelT);
+    id=e.pointerId;x0=e.clientX;y0=e.clientY;p0=pos;drag=false;trail=[[e.timeStamp,x0]];
+  });
+  addEventListener('pointermove',e=>{
+    if(e.pointerId!==id)return;
+    if(!drag){
+      const dx=e.clientX-x0;
+      if(Math.abs(dx)<6||Math.abs(dx)<Math.abs(e.clientY-y0))return;
+      drag=quiet=true;x0+=Math.sign(dx)*6;
+      try{flow.setPointerCapture(id)}catch(err){}
+    }
+    trail.push([e.timeStamp,e.clientX]);while(trail.length>2&&e.timeStamp-trail[0][0]>90)trail.shift();
+    const last=view.length-1;let p=p0-(e.clientX-x0)*perPx();
+    if(p<0)p*=.3;else if(p>last)p=last+(p-last)*.3;
+    pos=p;stopGlide();glideRaf=requestAnimationFrame(draw);
+  });
+  const up=e=>{
+    if(e.pointerId!==id)return;id=null;
+    const a=trail[0],b=trail[trail.length-1],dt=b[0]-a[0];
+    const v=drag&&e.type==='pointerup'&&dt>0&&e.timeStamp-b[0]<60?-(b[1]-a[1])/Math.max(dt,8)*perPx():0;
+    if(drag||pos!==Math.round(pos))settle(Math.max(-.04,Math.min(.04,v)));
+  };
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  flow.addEventListener('click',e=>{
+    if(quiet){quiet=false;return}
+    const s=e.target.closest('.slot');if(!s||s.dataset.i==null)return;
+    const i=+s.dataset.i;if(i===cur)openDetail(view[i]);else goTo(i);
+  });
+  let wheelT;
+  flow.addEventListener('wheel',e=>{
+    const dx=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;
+    if(!cw||!view.length||Math.abs(dx)<=Math.abs(e.shiftKey?0:e.deltaY))return;
+    e.preventDefault();stopGlide();
+    pos=Math.max(0,Math.min(view.length-1,pos+dx*(e.deltaMode?30:1)*perPx()));
+    glideRaf=requestAnimationFrame(draw);
+    clearTimeout(wheelT);wheelT=setTimeout(()=>settle(),110);
+  },{passive:false});
+  addEventListener('resize',()=>{if(mode!=='shelf'||!slots.size||flow.clientWidth===flowW)return;measure();draw()});
 }
-let edgeT;function edge(i){clearTimeout(edgeT);edgeT=setTimeout(()=>buildWindow(i),250)}
-$('#flow').addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(tilt)},{passive:true});
-$('#flow').addEventListener('click',e=>{const s=e.target.closest('.slot');if(!s)return;const i=+s.dataset.i;if(i===cur)openDetail(view[i]);else goTo(i)});
-$('#prev').onclick=()=>goTo(cur-1);$('#next').onclick=()=>goTo(cur+1);
+$('#prev').onclick=()=>nudge(-1);$('#next').onclick=()=>nudge(1);
 $('#openCur').onclick=()=>view[cur]&&openDetail(view[cur]);
-$('#scrub').addEventListener('input',e=>{const i=+e.target.value;if(i<base||i>=base+WINDOW)buildWindow(i);else goTo(i,false)});
+$('#scrub').addEventListener('input',e=>{goTo(+e.target.value,false)});
 document.addEventListener('keydown',e=>{
   if($('#fsheet').classList.contains('open')){if(e.key==='Escape')closeFilters();return}
   if($('#sheet').classList.contains('open')){if(e.key==='Escape')closeDetail();return}
   if(mode!=='shelf'||e.target.matches('input,select'))return;
-  if(e.key==='ArrowRight'){goTo(cur+1);e.preventDefault()}
-  if(e.key==='ArrowLeft'){goTo(cur-1);e.preventDefault()}
+  if(e.key==='ArrowRight'){nudge(1);e.preventDefault()}
+  if(e.key==='ArrowLeft'){nudge(-1);e.preventDefault()}
   if(e.key==='Enter'&&view[cur])openDetail(view[cur]);
 });
 
@@ -872,7 +953,7 @@ fetch('/api/spotify/search').then(r=>r.json()).then(j=>{if(j.ready){embedReady=t
 
 /* ---- modes & controls ---- */
 function setMode(m,silent){
-  mode=m;store.set('view',m);
+  mode=m;store.set('view',m);stopGlide();
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
   $('#shelf').classList.toggle('hidden',m!=='shelf');$('#grid').classList.toggle('hidden',m!=='grid'&&m!=='wall');$('#stats').classList.toggle('hidden',m!=='stats');$('#attribFoot').classList.toggle('hidden',m==='shelf');
   $('#backdrop').style.opacity=m==='shelf'?1:.5;
