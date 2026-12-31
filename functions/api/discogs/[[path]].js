@@ -63,6 +63,21 @@ function oauthHeader(env,{token='',secret='',...extra}={}){
   };
   return 'OAuth '+Object.entries(p).map(([k,v])=>`${k}="${encodeURIComponent(v)}"`).join(', ');
 }
+/* ---- signed links (OAuth HMAC-SHA1) ----
+   Discogs counts requests by the address they come from, and Cloudflare's addresses are shared with countless other sites,
+   so requests sent from here are refused as too many. Instead this signs one exact request and the person's own browser sends it.
+   The signature can't be turned back into the secret, and it only fits that one address. */
+const pct=v=>encodeURIComponent(v).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+async function signed(env,method,url,{token='',secret='',...extra}={}){
+  const u=new URL(url),p={...Object.fromEntries(u.searchParams),
+    oauth_consumer_key:env.DISCOGS_KEY,oauth_nonce:crypto.randomUUID().replace(/-/g,''),oauth_signature_method:'HMAC-SHA1',
+    oauth_timestamp:String(Math.floor(Date.now()/1000)),oauth_version:'1.0',...(token?{oauth_token:token}:{}),...extra};
+  delete p.user;
+  const q=Object.entries(p).map(([k,v])=>[pct(k),pct(v)]).sort((a,b)=>a[0]<b[0]?-1:1).map(e=>e.join('=')).join('&');
+  const key=await crypto.subtle.importKey('raw',enc.encode(pct(env.DISCOGS_SECRET)+'&'+pct(secret)),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',key,enc.encode([method,pct(u.origin+u.pathname),pct(q)].join('&')));
+  return u.origin+u.pathname+'?'+q+'&oauth_signature='+pct(btoa(String.fromCharCode(...new Uint8Array(sig))));
+}
 const ask=(url,auth,method='GET')=>fetch(url,{method,headers:{Authorization:auth,'User-Agent':AGENT,Accept:'application/json'}});
 
 async function login(env,origin){
@@ -118,6 +133,12 @@ export async function onRequest(ctx){
     const session=ready?await unseal(env,SESSION,readCookie(req,SESSION)):null;
     if(path==='status')return json({ready,user:session?.user||null});
     if(!ready)return json({message:'Discogs isn’t set up on this copy of Thumbcrate.'},503);
+    if(path==='sign'){
+      const u=new URL(API+'/'+(q.get('p')||'').replace(/^\//,'')),to=u.pathname.slice(1);
+      if(u.origin!==API||!ALLOWED.some(a=>a.test(to)))return json({message:'Not found.'},404);
+      [...u.searchParams.keys()].forEach(k=>{if(!QUERY.includes(k))u.searchParams.delete(k)});
+      return json({url:await signed(env,'GET',u,session||{})});
+    }
     if(path.startsWith('r/'))return await read(ctx,path.slice(2),q,session);
     return json({message:'Not found.'},404);
   }catch(e){
